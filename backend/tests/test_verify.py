@@ -29,10 +29,9 @@ _TMP = tempfile.mkdtemp(prefix="hg_verify_")
 os.environ["HIPERGAMES_DATA_DIR"] = _TMP
 sys.path.insert(0, str(BACKEND_DIR))
 
-from hipergames import builder, config, design, jobs, verify  # noqa: E402
+from hipergames import config, jobs, verify  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mock_llm import DESIGN_TEMPLE as MOCK_DESIGN  # noqa: E402  (fixture de pruebas)
 
 FAKE = TESTS_DIR / "fake_godot.py"
 FAKE.chmod(FAKE.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -86,15 +85,21 @@ config.ensure_dirs()
 check("fake_godot.py preparado y ejecutable",
       os.path.isfile(FAKE) and os.access(FAKE, os.X_OK))
 
-# Proyecto Godot real compilado desde un DesignDoc (fixture de pruebas: el
-# backend ya NO fabrica proyectos sin IA)
-_doc = design.normalize(MOCK_DESIGN, "plataformas nocturnas de verificación", {}, "llm", 1234)
-assert not design.validate(_doc), design.validate(_doc)
+# Proyecto mínimo autocontenido para probar SOLO la política de verificación.
+# No se usa el generador ni un DesignDoc heredado en esta suite.
 project_dir = config.PROJECTS_DIR / "verify_selftest"
 import shutil as _sh
 _sh.rmtree(project_dir, ignore_errors=True)
-builder.build_project(_doc, project_dir, log=lambda m: None)
-check("proyecto Godot desde DesignDoc construido",
+(project_dir / "scenes").mkdir(parents=True)
+(project_dir / "tests").mkdir(parents=True)
+(project_dir / "project.godot").write_text(
+    'config_version=5\\n[application]\\nconfig/name="Verify Fixture"\\n'
+    'run/main_scene="res://scenes/main.tscn"\\n', encoding="utf-8")
+(project_dir / "scenes" / "main.tscn").write_text(
+    '[gd_scene format=3]\\n[node name="Main" type="Node2D"]\\n', encoding="utf-8")
+(project_dir / "tests" / "playtest.gd").write_text(
+    'extends SceneTree\\nfunc _initialize():\\n    quit()\\n', encoding="utf-8")
+check("proyecto Godot mínimo para verificación construido",
       (project_dir / "project.godot").is_file() and (project_dir / "scenes" / "main.tscn").is_file())
 
 
