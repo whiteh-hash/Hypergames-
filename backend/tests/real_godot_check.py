@@ -61,6 +61,7 @@ FIXTURES = {
 
 print("Motor Godot REAL:", GODOT)
 print("Proveedor LLM: MOCK local — esta prueba NO valida creatividad ni generación con API real.")
+print("Capacidades retiradas del catálogo activo: particles_2d, animation_2d, save_data.")
 print("=" * 78)
 
 failed = []
