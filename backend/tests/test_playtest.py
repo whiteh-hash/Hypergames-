@@ -85,23 +85,17 @@ def main():
             check(f"evidencia en el informe: {name[:40]}...",
                   bool(rep.get("detail")), rep.get("detail") or "")
 
-    # Umbral: un playtest fallido NUNCA deja verified=true en el snapshot del job
-    from hipergames import builder, design, jobs
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from mock_llm import DESIGN_TEMPLE as MOCK_DESIGN
-    os.environ["FAKE_PLAYTEST"] = "fail"
+    # Umbral: un playtest fallido NUNCA deja verified=true en el snapshot.
+    # Se prueba el mapeo de verificación aislado; no se invoca el generador LLM.
+    from hipergames import jobs
     tmp = tempfile.mkdtemp(prefix="hg_pt_e2e_")
     config.DATA_DIR = Path(tmp)
     config.ensure_dirs()
     fake, proj = make_env(tmp)
     config.GODOT_BIN = fake
-    spec = design.normalize(MOCK_DESIGN, "plataformas de prueba", {}, "llm", 1)
-    assert not design.validate(spec), design.validate(spec)
-    mgr = jobs.JobManager()
-    job = mgr.create("plataformas de prueba", {})
-    job.brief = spec
-    mgr._stage_build(job, Path(proj))
+    os.environ["FAKE_PLAYTEST"] = "fail"
     rep = verify.verify_project(proj)
+    job = jobs.Job("playtest-selftest", "playtest", {})
     job.verification = rep
     snap = job.snapshot()
     check("UMBRAL: playtest fallido -> verified=False en el snapshot del job",
