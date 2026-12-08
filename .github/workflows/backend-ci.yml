@@ -1,0 +1,101 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main, "work/**"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hypergames-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-and-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Check source is integrated
+        run: |
+          test -f backend/hipergames/main.py || {
+            echo "::error::Backend 0.6.1 has not yet been imported into backend/."
+            exit 1
+          }
+
+      - name: Install dependencies
+        working-directory: backend
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Compile Python source
+        run: python -m compileall -q backend/hipergames backend/tests
+
+      - name: Full regression suite
+        working-directory: backend
+        env:
+          HIPERGAMES_APK: "0"
+        run: python tests/run_tests.py
+
+      - name: Focused verification suites
+        working-directory: backend
+        env:
+          HIPERGAMES_APK: "0"
+        run: |
+          python tests/test_verify.py
+          python tests/test_playtest.py
+          python tests/test_github.py
+          python tests/test_apk.py
+
+  godot-real:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[godot-real]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Install Godot 4.7.2 official
+        run: |
+          set -euo pipefail
+          URL="https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          curl -fL "$URL" -o /tmp/godot.zip
+          mkdir -p "$HOME/.local/bin"
+          python -m zipfile -e /tmp/godot.zip /tmp/godot-unpacked
+          install -m 0755 /tmp/godot-unpacked/Godot_v4.7.2-stable_linux.x86_64 "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          godot --version
+
+      - name: Run real Godot project validation
+        working-directory: backend
+        env:
+          HIPERGAMES_GODOT_BIN: /home/runner/.local/bin/godot
+          HIPERGAMES_APK: "0"
+        run: python tests/real_godot_check.py
