@@ -8,6 +8,39 @@ Godot lo verifica (import + smoke + playtest del plan de la IA) → ZIP →
 **APK instalable**. Corre en Termux (Android) y en escritorio. La app Android
 HiperGames se conecta a `http://127.0.0.1:8765`.
 
+## Auditoría de honestidad funcional (estado actual del código)
+
+Este aviso prevalece sobre descripciones históricas posteriores de este archivo:
+
+- La prueba de Godot en GitHub Actions usa el binario Godot real, pero alimenta
+  el planificador con `tests/mock_llm.py` (diseños fijos). No prueba una API
+  LLM real, creatividad ni autoría independiente.
+- `particles_2d`, `animation_2d` y `save_data` están marcadas como planificadas y
+  el validador las rechaza. Se retiraron emisores inactivos y persistencia
+  parcial que podían anunciar capacidades no funcionales.
+- El identificador histórico `ui_menus` se presenta como HUD y controles
+  táctiles; no hay sistema de menús de navegación.
+- Un proyecto que pase Godot con diseños fixture no es evidencia de que un
+  proveedor real haya generado un juego creativo. La evidencia debe indicar
+  por separado el origen del diseño y el motor usado.
+
+## Configuración LLM mediante API Key (flujo real)
+
+`PUT /api/v1/providers/active` acepta proveedor, API Key, URL base y modelo.
+Por defecto `verify_now=true`: el backend hace una petición autenticada real
+a `/chat/completions` usando el modelo elegido y valida la estructura de
+respuesta. Solo después guarda la clave y activa el proveedor. Si la prueba
+falla, devuelve HTTP 502 y conserva la configuración activa anterior.
+
+`verify_now=false` permite guardar explícitamente una configuración todavía
+no probada; la respuesta queda marcada como `status=saved_unverified` y
+`connection_verified=false`. Eso no significa que la conexión funcione.
+
+La clave se almacena localmente en `~/.hipergames/providers.json` con permisos
+`0600` (directorio `0700`), nunca se devuelve completa ni se registra en logs.
+La prueba de conexión consume una petición pequeña del proveedor y puede tener
+coste según el plan/API de ese proveedor.
+
 ## 0.6.1 — garantías duras de jugabilidad + reparación honesta tras playtest
 
 Sobre la base anti-templates de 0.6.0, esta versión añade las garantías que
@@ -332,7 +365,7 @@ curl -s -X PUT http://127.0.0.1:8765/api/v1/providers/active \
   -d '{"provider":"mistral","api_key":"sk-TU_CLAVE","model":"mistral-large-latest"}'
 ```
 
-El cambio entre proveedores es inmediato y no requiere reiniciar nada.
+El cambio entre proveedores no requiere reiniciar el backend. Con `verify_now=true` (valor por defecto), solo se activa después de que el modelo responda a una petición real. Si se usa `verify_now=false`, queda explícitamente guardado como no verificado.
 
 ## API (resumen)
 
