@@ -50,7 +50,7 @@ CICLO DE AUTORÍA OBLIGATORIO:
    verifique nodos/componentes esenciales y pruebe al menos la mecánica central
    con acciones o llamadas de juego deterministas. No declares un test que solo
    imprime PASS sin comprobar condiciones.
-6. Incluye README.md con controles, objetivo, mecánicas y mapa de archivos.
+6. Incluye README.md con controles, objetivo, mecánicas y mapa de archivos.\n7. Incluye export_presets.cfg con preset Android llamado Android, arm64-v8a habilitado y gradle_build/use_gradle_build=false; nunca afirmes APK listo si el toolchain no existe.
 
 REGLAS TÉCNICAS:
 - Usa APIs reales de Godot 4.7, sintaxis GDScript 2.0 y rutas res:// correctas.
