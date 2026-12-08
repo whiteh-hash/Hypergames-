@@ -355,7 +355,9 @@ def _minimal_chat(base_url: str, api_key: str, model: str, timeout: int) -> tupl
             data = resp.json()
             choices = data.get("choices") if isinstance(data, dict) else None
             message = choices[0].get("message") if isinstance(choices, list) and choices else None
-            if isinstance(message, dict) and "content" in message:
+            if (isinstance(message, dict)
+                    and isinstance(message.get("content"), str)
+                    and message["content"].strip()):
                 return True, 200, ""
             return False, 200, "El proveedor respondió HTTP 200, pero no devolvió choices[0].message.content."
         except (ValueError, TypeError, IndexError, AttributeError):
@@ -514,16 +516,30 @@ def cli_main(argv: list[str]) -> int:
             elif model is None:
                 model = extra
         try:
+            store = load_store()
+            previous = (store.get("providers") or {}).get(pid) or {}
+            candidate = _entry(
+                pid, api_key=key or previous.get("api_key"),
+                base_url=base_url or previous.get("base_url"),
+                model=model or previous.get("model"))
+            res = verify(candidate)
+            if not res["ok"]:
+                print(f"ERROR: configuración NO guardada: {res['code']} — {res['message']}")
+                return 1
             entry = set_active(pid, api_key=key, model=model, base_url=base_url)
         except ValueError as exc:
             print(f"ERROR: {exc}")
             return 2
-        print(f"Guardado: {entry['name']} · modelo {entry['model']} · "
-              f"clave {mask_key(entry['api_key'])}")
-        res = verify(entry)
-        print(("Verificación OK" if res["ok"] else "Verificación FALLO")
-              + f" ({res['latency_ms']} ms) {res['message']}")
-        return 0 if res["ok"] else 1
+        store = load_store()
+        saved = (store.get("providers") or {}).get(pid)
+        if saved:
+            saved["verified"] = True
+            saved["last_check"] = time.time()
+            saved["last_error"] = None
+            save_store(store)
+        print(f"Guardado y verificado: {entry['name']} · modelo {entry['model']} · "
+              f"clave {mask_key(entry['api_key'])} · {res['latency_ms']} ms")
+        return 0
     print("Uso: provider {list|set|show|verify|clear}")
     return 2
 
