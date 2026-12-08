@@ -49,6 +49,10 @@ jobs:
       - name: Compile Python source
         run: python -m compileall -q backend/hipergames backend/tests
 
+      - name: Design contract regression (disconnected controls/HUD/audio)
+        working-directory: backend
+        run: python tests/test_design_contract.py
+
       # Automated suites use local fixtures/mocks; they do not prove real-LLM creativity
       # or playability on the Redmi A5.
       - name: Verification regression (30 cases)
