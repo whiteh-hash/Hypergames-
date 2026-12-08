@@ -1,0 +1,72 @@
+"""Regresión del agente de autoría directa de proyectos Godot.
+
+Las pruebas usan una respuesta fija SOLO para comprobar el contrato de archivos,
+la seguridad de rutas y el escritor. No son evidencia de creatividad de un LLM real.
+"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from hipergames import godot_agent, providers
+from hipergames.llm import LlmPlanError
+
+FIXTURE = {
+    "title": "Prueba de autoría directa",
+    "summary": "Escena real con jugador y suelo.",
+    "genre": "plataformas",
+    "features": ["jugador CharacterBody2D", "suelo físico"],
+    "controls": {"mover": "A/D"},
+    "files": {
+        "project.godot": '[application]\nconfig/name="Agent Test"\nrun/main_scene="res://scenes/main.tscn"\n',
+        "scenes/main.tscn": '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/main.gd" id="1"]\n[node name="Main" type="Node2D"]\nscript = ExtResource("1")\n',
+        "scripts/main.gd": 'extends Node2D\nfunc _ready():\n    print("AGENT_FIXTURE_READY")\n',
+        "tests/playtest.gd": 'extends SceneTree\nfunc _initialize():\n    var packed = load("res://scenes/main.tscn")\n    assert(packed != null)\n    var scene = packed.instantiate()\n    assert(scene != null)\n    print("AGENT_PLAYTEST_OK")\n    scene.free()\n    quit()\n',
+        "README.md": "# Agent Test\n\nControles: A/D.\n"
+    }
+}
+
+
+class GodotAgentTests(unittest.TestCase):
+    def test_manifest_accepts_complete_project(self):
+        files = godot_agent._safe_files(FIXTURE["files"])
+        self.assertIn("project.godot", files)
+        self.assertIn("tests/playtest.gd", files)
+
+    def test_manifest_rejects_path_traversal(self):
+        bad = dict(FIXTURE["files"])
+        bad["../escape.gd"] = "pass"
+        with self.assertRaises(LlmPlanError) as ctx:
+            godot_agent._safe_files(bad)
+        self.assertEqual(ctx.exception.code, "AGENT_UNSAFE_PATH")
+
+    def test_manifest_rejects_missing_main_scene(self):
+        bad = dict(FIXTURE["files"])
+        bad.pop("scenes/main.tscn")
+        with self.assertRaises(LlmPlanError) as ctx:
+            godot_agent._safe_files(bad)
+        self.assertEqual(ctx.exception.code, "AGENT_NO_MAIN")
+
+    def test_build_writes_exact_llm_file_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "game"
+            cfg = {"provider_id": "groq", "model": "openai/gpt-oss-20b",
+                   "base_url": "https://api.groq.com/openai/v1", "api_key": "never-log-this"}
+            with patch.object(providers, "get_llm_config", return_value=cfg), \
+                 patch.object(providers, "chat", return_value=json.dumps(FIXTURE)):
+                result = godot_agent.build_project("crea una aventura", {}, target, lambda _: None)
+            self.assertEqual(result["generator"], "llm-godot-agent")
+            self.assertEqual((target / "scenes/main.tscn").read_text(), FIXTURE["files"]["scenes/main.tscn"])
+            manifest = json.loads((target / "hypergames_manifest.json").read_text())
+            self.assertEqual(manifest["file_count"], len(FIXTURE["files"]))
+            self.assertNotIn("never-log-this", json.dumps(manifest))
+
+    def test_groq_key_redaction(self):
+        secret = "gsk_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        self.assertNotIn(secret, providers.redact("failed key " + secret))
+        self.assertIn("[REDACTED]", providers.redact("failed key " + secret))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
