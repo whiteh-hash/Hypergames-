@@ -888,6 +888,8 @@ def _game_controller_script(design: dict, layout: dict) -> str:
     a('\tget_tree().call_group("sfx", "play", "lose")')
     a("")
     a("func _update_hud() -> void:")
+    if not hud:
+        a("\tpass")
     if "score" in hud:
         a('\tscore_label.text = "Puntos: %d" % score')
     if "lives" in hud:
