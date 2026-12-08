@@ -167,23 +167,52 @@ async def get_active_provider() -> dict:
 @app.put("/api/v1/providers/active", dependencies=[fastapi.Depends(security.require_token)])
 async def set_active_provider(req: ProviderSetRequest) -> dict:
     """Configura (una sola vez) proveedor + API Key + modelo. Queda guardado y persistente."""
+    verification = None
     try:
+        if req.verify_now:
+            # Verificar ANTES de persistir/activar: una clave incorrecta o un
+            # modelo inexistente no debe sustituir una configuración funcional.
+            store = providers.load_store()
+            previous = (store.get("providers") or {}).get(req.provider) or {}
+            candidate_key = req.api_key or previous.get("api_key")
+            candidate = providers._entry(  # noqa: SLF001 — construcción sin persistencia
+                req.provider, api_key=candidate_key,
+                base_url=req.base_url or previous.get("base_url"),
+                model=req.model or previous.get("model"))
+            verification = providers.verify(candidate)
+            if not verification.get("ok"):
+                raise fastapi.HTTPException(
+                    502, detail={
+                        "ok": False, "persisted": False, "active_unchanged": True,
+                        "verification": verification,
+                        "message": "La API Key/modelo no superó la prueba real. "
+                                   "La configuración anterior se conserva y no se guardó el cambio.",
+                    })
         entry = providers.set_active(req.provider, api_key=req.api_key,
                                      base_url=req.base_url, model=req.model)
     except ValueError as exc:
         raise fastapi.HTTPException(400, str(exc)) from exc
+
+    if verification and verification.get("ok"):
+        store = providers.load_store()
+        saved = (store.get("providers") or {}).get(req.provider)
+        if saved:
+            saved["verified"] = True
+            saved["last_check"] = time.time()
+            saved["last_error"] = None
+            providers.save_store(store)
     result: dict = {
-        "ok": True,
+        "ok": True,  # guardado completado; el estado de conexión se informa aparte
+        "status": "verified" if verification and verification.get("ok") else "saved_unverified",
         "provider": entry["provider_id"],
         "name": entry["name"],
         "model": entry["model"],
         "base_url": entry["base_url"],
         "api_key_masked": providers.mask_key(entry["api_key"]),
         "persisted": True,
-        "verification": None,
+        "connection_verified": bool(verification and verification.get("ok")),
+        "verification": verification,
     }
-    if req.verify_now:
-        result["verification"] = providers.verify(entry)
     return result
 
 
