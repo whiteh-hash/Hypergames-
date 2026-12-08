@@ -53,7 +53,7 @@ have()  { command -v "$1" >/dev/null 2>&1; }
 py_ok() { python "$@" >/dev/null 2>&1; }
 
 PY_IMPORT_CHECK='import json, platform, sys
-deps = ["pydantic_core", "pydantic", "fastapi", "uvicorn", "websockets", "requests", "PIL"]
+deps = ["pydantic_core", "pydantic", "fastapi", "uvicorn", "websockets", "requests", "httpx", "PIL"]
 mods, vers = [], {}
 for m in deps:
     try:
@@ -62,7 +62,7 @@ for m in deps:
         if m == "pydantic": vers[m] = getattr(mod, "VERSION", getattr(mod, "__version__", "?"))
     except Exception: pass
 print(json.dumps({
-    "ok": all(m in mods for m in deps[:6]),
+    "ok": all(m in mods for m in deps[:7]),
     "present": mods,
     "python": "%d.%d.%d" % sys.version_info[:3],
     "arch": platform.machine() or "?",
@@ -151,7 +151,7 @@ ensure_pydantic() {
 # ---------------------------------------------------------------- [4] resto de dependencias
 
 ensure_python_deps() {
-    say "[4/6] Instalando FastAPI, uvicorn, websockets y requests..."
+    say "[4/6] Instalando FastAPI, uvicorn, websockets, requests y httpx..."
     pip install --no-cache-dir --upgrade fastapi "uvicorn>=0.29" "websockets>=12.0" "requests>=2.31" \
         >/dev/null 2>&1 || die "pip install (fastapi/uvicorn/websockets/requests) fallo. Revisa la conexion."
 }
@@ -217,7 +217,7 @@ maybe_storage() {
 
 ensure_python
 
-if py_ok -c "import pydantic_core, pydantic, fastapi, uvicorn, websockets, requests, PIL"; then
+if py_ok -c "import pydantic_core, pydantic, fastapi, uvicorn, websockets, requests, httpx, PIL"; then
     say "Dependencias ya presentes: nada que hacer."
 else
     ensure_pydantic_core
