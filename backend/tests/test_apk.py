@@ -34,10 +34,9 @@ _TMP = tempfile.mkdtemp(prefix="hg_apk_")
 os.environ["HIPERGAMES_DATA_DIR"] = _TMP
 sys.path.insert(0, str(BACKEND_DIR))
 
-from hipergames import builder, config, design, exporter, jobs, verify  # noqa: E402
+from hipergames import config, exporter, jobs, verify  # noqa: E402
 
 sys.path.insert(0, str(TESTS_DIR))
-from mock_llm import DESIGN_TEMPLE as MOCK_DESIGN  # noqa: E402  (fixture de pruebas)
 
 FAKE = TESTS_DIR / "fake_godot.py"
 FAKE.chmod(FAKE.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
@@ -271,13 +270,21 @@ check("APK sin lib/arm64-v8a: RECHAZADO (no corre en el teléfono)",
 
 # ---------------------------------------------- export_apk: modos y fallos
 
-# fixture de pruebas (nunca entra en producción): un DesignDoc de plataformas
-# de recolección para darle un proyecto REAL a la cadena de exportación
-_mock_doc = design.normalize(MOCK_DESIGN, "plataformas nocturnas de prueba", {}, "llm", 99)
-assert not design.validate(_mock_doc), design.validate(_mock_doc)
+# Proyecto mínimo de fixture para probar exclusivamente la cadena APK.
+# No usa el generador ni una plantilla de juego.
 proj_dir = config.PROJECTS_DIR / "apk_selftest"
 shutil.rmtree(proj_dir, ignore_errors=True)
-builder.build_project(_mock_doc, proj_dir, log=lambda m: None)
+(proj_dir / "scenes").mkdir(parents=True)
+(proj_dir / "project.godot").write_text(
+    'config_version=5\\n[application]\\nconfig/name="APK Pipeline Fixture"\\n'
+    'run/main_scene="res://scenes/main.tscn"\\n', encoding="utf-8")
+(proj_dir / "scenes" / "main.tscn").write_text(
+    '[gd_scene format=3]\\n[node name="Main" type="Node2D"]\\n', encoding="utf-8")
+(proj_dir / "export_presets.cfg").write_text(
+    '[preset.0]\\nname="Android"\\nplatform="Android"\\nrunnable=true\\n'
+    'export_filter="all_resources"\\nexport_path="export/android/fixture.apk"\\n'
+    '[preset.0.options]\\ngradle_build/use_gradle_build=false\\n'
+    'arch/arm64-v8a=true\\narch/armeabi-v7a=true\\n', encoding="utf-8")
 proj = proj_dir
 
 with toolchain(T1, export="ok"):
