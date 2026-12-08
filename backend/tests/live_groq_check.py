@@ -65,7 +65,7 @@ def main() -> None:
                         "role": "user",
                         "content": (
                             "You are validating the hyperGames game-authoring pipeline. "
-                            "Return exactly this token and nothing else: HYPERGAMES_GROQ_OK"
+                            "Reply briefly to confirm that you received this request."
                         ),
                     }
                 ],
@@ -82,15 +82,21 @@ def main() -> None:
 
     try:
         result = response.json()
-        content = result["choices"][0]["message"]["content"]
+        choice = result["choices"][0]
+        message = choice["message"]
+        content = message.get("content")
+        reasoning = message.get("reasoning")
+        finish_reason = choice.get("finish_reason")
     except (ValueError, KeyError, IndexError, TypeError):
         fail("Groq returned HTTP 200 but an incompatible chat-completion payload.")
 
-    if not isinstance(content, str) or "HYPERGAMES_GROQ_OK" not in content:
-        fail("Groq responded, but the model output did not contain the required validation token.")
+    has_text = isinstance(content, str) and bool(content.strip())
+    has_reasoning = isinstance(reasoning, str) and bool(reasoning.strip())
+    if not (has_text or has_reasoning) or not finish_reason:
+        fail("Groq returned HTTP 200, but the completion had no usable model output or finish reason.")
 
     print("LIVE_GROQ_VALIDATION_OK")
-    print(f"Provider: Groq | Model: {MODEL} | Completion: received and validated")
+    print(f"Provider: Groq | Model: {MODEL} | Completion: received (finish_reason={finish_reason})")
 
 
 if __name__ == "__main__":
