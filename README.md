@@ -18,6 +18,21 @@ Las etiquetas de versión presentes en paquetes o documentos heredados (por ejem
 6. Los resultados deben acompañarse de proyectos, APKs, hashes, logs y evidencia visual verificable.
 7. Los mocks solo sirven para pruebas aisladas y nunca se presentan como generaciones de IA real.
 
+## Ruta de generación en desarrollo
+
+La ruta activa del backend está migrando a autoría directa por LLM: el modelo
+debe escribir el proyecto Godot completo (escenas, scripts, shaders, arte,
+controles, UI y pruebas), no elegir una plantilla de juego ni limitarse a
+rellenar un DesignDoc cerrado. El backend valida el manifiesto y ejecuta
+Godot real para importar, iniciar y correr el playtest incluido.
+
+La nueva ruta está en `backend/hipergames/godot_agent.py` y se integra desde
+`jobs.py`. El builder heredado ya no debe usarse para generar juegos; queda
+como infraestructura de empaquetado/compatibilidad. Las pruebas con fixtures
+comprueban el contrato y la integración del motor, pero **no prueban creatividad
+de un LLM real**. La primera prueba creativa pendiente debe usar una API Key
+privada, generar dos proyectos diferentes y conservar evidencia de ambos.
+
 ## Estructura
 
 - `backend/`: servicio y constructor de proyectos.
