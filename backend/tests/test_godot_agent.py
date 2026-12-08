@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from hipergames import godot_agent, providers
+from hipergames import godot_agent, godot_probe, providers
 from hipergames.llm import LlmPlanError
 
 FIXTURE = {
@@ -75,6 +75,13 @@ class GodotAgentTests(unittest.TestCase):
         self.assertIsNotNone(groq)
         self.assertEqual(groq["base_url"], "https://api.groq.com/openai/v1")
         self.assertEqual(groq["default_model"], "openai/gpt-oss-20b")
+
+    def test_engine_probe_is_honest_when_godot_is_missing(self):
+        with patch.object(godot_probe.verify, "find_godot", return_value=None):
+            inventory = godot_probe.probe_engine()
+        self.assertFalse(inventory["available"])
+        self.assertEqual(inventory["classes"], [])
+        self.assertIn("no está instalado", inventory["detail"])
 
 
 if __name__ == "__main__":
