@@ -67,6 +67,12 @@ class GodotAgentTests(unittest.TestCase):
         self.assertNotIn(secret, providers.redact("failed key " + secret))
         self.assertIn("[REDACTED]", providers.redact("failed key " + secret))
 
+    def test_groq_provider_is_available(self):
+        groq = next((p for p in providers.PROVIDER_CATALOG if p["id"] == "groq"), None)
+        self.assertIsNotNone(groq)
+        self.assertEqual(groq["base_url"], "https://api.groq.com/openai/v1")
+        self.assertEqual(groq["default_model"], "openai/gpt-oss-20b")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
