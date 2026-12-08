@@ -1824,15 +1824,6 @@ def build_project(design: dict, project_dir: Path, log=print) -> dict:
         w.node("Sprite2D", "Sprite2D", "Main/Player", player_sprite_props)
     w.node("CollisionShape2D", "CollisionShape2D", "Main/Player",
            [f'shape = SubResource("{player_sub}")'])
-    if "particles_2d" in caps_req:
-        caps_applied.append("particles_2d")
-        w.node("Dust", "CPUParticles2D", "Main/Player",
-               ["emitting = false", "amount = 10", "lifetime = 0.3",
-                f"position = {_v2(-6, 22)}", "direction = Vector2(-1, 0)",
-                "spread = 35.0", "initial_velocity_min = 30.0",
-                "initial_velocity_max = 70.0", "gravity = Vector2(0, -30)",
-                "scale_amount_min = 1.0", "scale_amount_max = 2.5",
-                "color = Color(0.8, 0.8, 0.85, 0.7)"])
     if "lights_2d" in caps_req:
         caps_applied.append("lights_2d")
         g = w.sub_res("Gradient",
