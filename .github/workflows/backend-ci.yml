@@ -72,7 +72,7 @@ jobs:
         timeout-minutes: 10
         run: python tests/run_tests.py
 
-  godot-real:
+  godot-engine-with-mock-designs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[godot-real]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -102,7 +102,7 @@ jobs:
 
       # This script uses fixed mock-LLM fixtures to exercise the real Godot binary.
       # It is a real-engine test, NOT proof of real-LLM creativity.
-      - name: Run real Godot project validation (mock designs)
+      - name: Real Godot engine validation (mock LLM fixtures; not creative validation)
         working-directory: backend
         env:
           HIPERGAMES_GODOT_BIN: /home/runner/.local/bin/godot
