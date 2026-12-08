@@ -28,7 +28,7 @@ APK instalable (0.3.4, con token):
 
 Catálogo del generador 1.0 (con token):
   GET  /api/v1/genres              -> referencias de estilo (INFORMATIVAS, no plantillas)
-  GET  /api/v1/capabilities        -> catálogo de capacidades Godot (core/aplicable/planned)
+  GET  /api/v1/capabilities        -> modo de autoría libre; sin catálogo restrictivo
 
 GitHub (0.5.0, con token): cada juego en su propio repositorio
   GET    /api/v1/github/status            -> estado del PAT + repos + historial
@@ -51,7 +51,7 @@ import fastapi
 import fastapi.responses
 from fastapi.staticfiles import StaticFiles
 
-from . import __version__, capacidades, config, exporter, github, providers, security
+from . import __version__, config, exporter, github, providers, security
 from .jobs import manager
 from .llm import LlmPlanError
 from .models import GenerateRequest, RefineRequest
@@ -394,8 +394,22 @@ async def list_genres() -> dict:
 
 @app.get("/api/v1/capabilities", dependencies=[fastapi.Depends(security.require_token)])
 async def list_capabilities() -> dict:
-    """Catálogo de capacidades de Godot que la IA puede seleccionar (por ID)."""
-    return capacidades.public_catalog()
+    """Contrato informativo del agente: Godot no queda limitado a una lista cerrada."""
+    return {
+        "generation_mode": "llm_authored_godot_project",
+        "catalog_is_restrictive": False,
+        "engine_target": "Godot 4.7",
+        "component_discovery": "inspect_project_then_create_missing_components",
+        "supported_resource_families": [
+            "GDScript", "scenes", "2D", "3D", "shaders", "materials", "SVG",
+            "physics", "animation", "particles", "lighting", "audio", "navigation",
+            "terrain", "UI", "touch_controls", "virtual_joystick", "inventory",
+            "dialogue", "missions", "save_data"
+        ],
+        "note": ("La lista es informativa, no un límite. El LLM autoriza archivos Godot "
+                 "y crea los componentes que falten; la disponibilidad real se determina "
+                 "al importar, ejecutar y probar el proyecto con Godot.")
+    }
 
 
 # ---------------------------------------------------------------- APK instalable (0.3.4)
