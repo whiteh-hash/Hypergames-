@@ -22,7 +22,7 @@ FIXTURE = {
     "features": ["jugador CharacterBody2D", "suelo físico"],
     "controls": {"mover": "A/D"},
     "files": {
-        "project.godot": 'config_version=5\\n[application]\nconfig/name="Agent Test"\nrun/main_scene="res://scenes/main.tscn"\n',
+        "project.godot": 'config_version=5\n[application]\nconfig/name="Agent Test"\nrun/main_scene="res://scenes/main.tscn"\n',
         "scenes/main.tscn": '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/main.gd" id="1"]\n[node name="Main" type="Node2D"]\nscript = ExtResource("1")\n',
         "scripts/main.gd": 'extends Node2D\nfunc _ready():\n    print("AGENT_FIXTURE_READY")\n',
         "tests/playtest.gd": 'extends SceneTree\nfunc _initialize():\n    var packed = load("res://scenes/main.tscn")\n    assert(packed != null)\n    var scene = packed.instantiate()\n    assert(scene != null)\n    print("AGENT_PLAYTEST_OK")\n    scene.free()\n    quit()\n',
