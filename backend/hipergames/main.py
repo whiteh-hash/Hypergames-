@@ -234,7 +234,19 @@ async def verify_provider(req: ProviderVerifyRequest) -> dict:
         entry = {"provider_id": pid}
     if not entry:
         raise fastapi.HTTPException(404, f"Proveedor '{pid}' desconocido")
-    return providers.verify(entry, api_key=req.api_key, base_url=req.base_url, model=req.model)
+    result = providers.verify(entry, api_key=req.api_key, base_url=req.base_url, model=req.model)
+    # Solo actualizar el indicador persistente cuando se probó exactamente la
+    # configuración guardada; una clave/URL/modelo temporal no valida el perfil.
+    if req.api_key is None and req.base_url is None and req.model is None:
+        store = providers.load_store()
+        saved = (store.get("providers") or {}).get(pid)
+        if saved:
+            saved["verified"] = bool(result.get("ok"))
+            saved["last_check"] = time.time()
+            saved["last_error"] = None if result.get("ok") else providers.redact(
+                result.get("message") or "")
+            providers.save_store(store)
+    return result
 
 
 @app.get("/api/v1/providers/{provider_id}/models", dependencies=[fastapi.Depends(security.require_token)])
