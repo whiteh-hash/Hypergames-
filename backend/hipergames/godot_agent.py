@@ -53,7 +53,7 @@ CICLO DE AUTORÍA OBLIGATORIO:
    con acciones o llamadas de juego deterministas. No declares un test que solo
    imprime PASS sin comprobar condiciones.
 6. Incluye README.md con controles, objetivo, mecánicas y mapa de archivos.
-7. Incluye export_presets.cfg con preset Android llamado Android, arm64-v8a habilitado y gradle_build/use_gradle_build=false; nunca afirmes APK listo si el toolchain no existe.
+7. Incluye export_presets.cfg con preset Android llamado Android con los campos estándar de Godot 4.7 (include_filter, exclude_filter, export_path, encryption flags), arm64-v8a habilitado y gradle_build/use_gradle_build=false; nunca afirmes APK listo si el toolchain no existe.
 
 REGLAS TÉCNICAS:
 - Usa APIs reales de Godot 4.7, sintaxis GDScript 2.0 y rutas res:// correctas.
@@ -158,6 +158,9 @@ def _safe_files(files: Any) -> dict[str, str]:
     if "arch/arm64-v8a=true" not in preset:
         raise LlmPlanError("AGENT_NO_ARM64_PRESET",
                            "El preset Android debe habilitar arch/arm64-v8a=true.")
+    if "include_filter=" not in preset or "exclude_filter=" not in preset:
+        raise LlmPlanError("AGENT_INCOMPLETE_ANDROID_PRESET",
+                           "El preset Android debe declarar include_filter y exclude_filter.")
     return clean
 
 
