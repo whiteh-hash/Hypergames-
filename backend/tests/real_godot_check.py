@@ -66,7 +66,7 @@ print("=" * 78)
 failed = []
 for fixture, prompt in FIXTURES.items():
     print(f"\n### FIXTURE LLM SIMULADO {fixture}: {prompt}")
-    doc, generator = planner.plan(prompt, {}, seed=42 + len(genre))
+    doc, generator = planner.plan(prompt, {}, seed=42 + len(fixture))
     errors = design.validate(doc)
     assert not errors, errors
     print(f"  planner: fuente=mock_llm_fixture schema={doc['schema_version']} "
@@ -76,7 +76,7 @@ for fixture, prompt in FIXTURES.items():
     builder.build_project(doc, proj)
 
     rep = verify.verify_project(str(proj), log=lambda m: print("   [verify]", m))
-    print(f"  >>> RESULTADO {genre}: {rep['status']}")
+    print(f"  >>> RESULTADO {fixture}: {rep['status']}")
     print(f"      stage={rep.get('stage')} import_rc={rep.get('import_exit_code')} "
           f"smoke_rc={rep.get('smoke_exit_code')}")
     pt = rep.get("playtest") or {}
