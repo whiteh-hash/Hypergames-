@@ -13,7 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from hipergames import godot_agent, godot_probe, providers
-from hipergames.llm import LlmPlanError
+from hipergames.errors import LlmPlanError
 
 FIXTURE = {
     "title": "Prueba de autoría directa",
