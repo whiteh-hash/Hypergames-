@@ -149,7 +149,7 @@ def playtest_project(project_dir: str, godot: str, log=print) -> dict:
         + _extract(out + "\n" + err, ERROR_RE, seen)
     warnings = _extract(out + "\n" + err, WARNING_RE, seen)
     if code != 0:
-        diagnostic = (out + "\\n" + err).strip()
+        diagnostic = (out + "\n" + err).strip()
         diagnostic = diagnostic[-1800:] if diagnostic else "sin salida del motor"
         return {"status": "failed", "exit_code": code, "errors": errors,
                 "warnings": warnings, "output": diagnostic,
