@@ -27,8 +27,7 @@ rellenar un DesignDoc cerrado. El backend valida el manifiesto y ejecuta
 Godot real para importar, iniciar y correr el playtest incluido.
 
 La nueva ruta está en `backend/hipergames/godot_agent.py` y se integra desde
-`jobs.py`. El builder heredado ya no debe usarse para generar juegos; queda
-como infraestructura de empaquetado/compatibilidad. Las pruebas con fixtures
+`jobs.py`. El builder de plantillas fue eliminado. El empaquetado ZIP está aislado en `artifacts.py`. Las pruebas con fixtures
 comprueban el contrato y la integración del motor, pero **no prueban creatividad
 de un LLM real**. La primera prueba creativa pendiente debe usar una API Key
 privada, generar dos proyectos diferentes y conservar evidencia de ambos.
