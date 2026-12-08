@@ -152,7 +152,7 @@ ensure_pydantic() {
 
 ensure_python_deps() {
     say "[4/6] Instalando FastAPI, uvicorn, websockets, requests y httpx..."
-    pip install --no-cache-dir --upgrade fastapi "uvicorn>=0.29" "websockets>=12.0" "requests>=2.31" \
+    pip install --no-cache-dir --upgrade fastapi "uvicorn>=0.29" "websockets>=12.0" "requests>=2.31" "httpx>=0.27" \
         >/dev/null 2>&1 || die "pip install (fastapi/uvicorn/websockets/requests) fallo. Revisa la conexion."
 }
 
