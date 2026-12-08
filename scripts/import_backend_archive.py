@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Safely import the historical hyperGames backend archive into backend/."""
+"""Import the historical hyperGames backend archive into backend/ safely."""
 from __future__ import annotations
-
 import argparse
 import shutil
 import tarfile
@@ -10,16 +9,14 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 
-
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("archive", nargs="?", default="incoming/HiperGames_backend_0.6.1.tgz")
+    parser.add_argument("archive", nargs="?", default="HiperGames_backend_0.6.1.tgz")
     args = parser.parse_args()
     archive = (ROOT / args.archive).resolve()
-    if not archive.is_file():
-        raise SystemExit(f"Archive not found: {archive}")
+    if not archive.is_relative_to(ROOT) or not archive.is_file():
+        raise SystemExit(f"Archive not found inside repository: {args.archive}")
     destination = ROOT / "backend"
-
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         staging = Path(tmp) / "unpacked"
         staging.mkdir()
@@ -45,12 +42,11 @@ def main() -> int:
         if destination.exists():
             shutil.rmtree(destination)
         shutil.copytree(staged_backend, destination)
-
-    archive.unlink()
+    count = sum(1 for p in destination.rglob("*") if p.is_file())
     print("BACKEND_IMPORT_OK")
-    print(f"Imported files: {sum(1 for p in destination.rglob('*') if p.is_file())}")
+    print(f"Imported files: {count}")
+    print(f"Archive retained: {archive.relative_to(ROOT)}")
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
