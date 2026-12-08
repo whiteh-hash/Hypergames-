@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*token*
+*keystore*
+*.jks
+*.keystore
+providers.json
+server_token
+
+# Generated hyperGames data
+.hypergames/
+data/
+artifacts/
+exports/
+projects/
+*.apk
+*.aab
+*.pck
+*.tpz
+
+# Godot editor/import cache
+.godot/
+.import/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
