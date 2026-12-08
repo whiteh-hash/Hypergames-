@@ -131,7 +131,7 @@ def _safe_files(files: Any) -> dict[str, str]:
         if total > MAX_TOTAL_BYTES:
             raise LlmPlanError("AGENT_PROJECT_LIMIT", "El manifiesto supera el límite total de texto.")
         clean[str(path)] = raw_content
-    required = ("project.godot", "README.md")
+    required = ("project.godot", "README.md", "export_presets.cfg")
     missing = [p for p in required if p not in clean]
     if missing:
         raise LlmPlanError("AGENT_INCOMPLETE", "Faltan archivos obligatorios: " + ", ".join(missing))
@@ -147,6 +147,13 @@ def _safe_files(files: Any) -> dict[str, str]:
         raise LlmPlanError("AGENT_NO_SCRIPT", "El proyecto no contiene scripts GDScript.")
     if "tests/playtest.gd" not in clean:
         raise LlmPlanError("AGENT_NO_PLAYTEST", "Falta tests/playtest.gd; no se acepta sin prueba de juego.")
+    preset = clean["export_presets.cfg"]
+    if 'platform="Android"' not in preset or "gradle_build/use_gradle_build=" not in preset:
+        raise LlmPlanError("AGENT_NO_ANDROID_PRESET",
+                           "export_presets.cfg debe incluir un preset Android y la opción Gradle.")
+    if "arch/arm64-v8a=true" not in preset:
+        raise LlmPlanError("AGENT_NO_ARM64_PRESET",
+                           "El preset Android debe habilitar arch/arm64-v8a=true.")
     return clean
 
 
