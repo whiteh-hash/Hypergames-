@@ -79,7 +79,6 @@ jobs:
       # It is intentionally not used as acceptance evidence for the new direct-authoring path.
 
   godot-engine-with-mock-agent-manifest:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[godot-real]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
