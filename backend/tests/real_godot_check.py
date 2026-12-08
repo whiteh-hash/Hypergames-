@@ -41,6 +41,11 @@ def main() -> int:
                 "fixture: una escena Godot con un nodo World", {}, project,
                 lambda message: print("[agent]", message))
         print("[manifest]", result["generator"], result["file_count"], "archivos")
+        inventory = result.get("engine_inventory") or {}
+        if not inventory.get("available") or "Node2D" not in inventory.get("classes", []):
+            print("REAL_GODOT_AGENT_FAILED: ClassDB real no inspeccionada")
+            return 1
+        print("[ClassDB]", inventory.get("version"), inventory.get("class_count"), "clases")
         report = verify.verify_project(str(project), lambda message: print("[godot]", message))
         print("[verification]", json.dumps(report, ensure_ascii=False))
         if report.get("status") not in ("ok", "ok_with_warnings"):
