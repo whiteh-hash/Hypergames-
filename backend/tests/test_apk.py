@@ -276,15 +276,15 @@ proj_dir = config.PROJECTS_DIR / "apk_selftest"
 shutil.rmtree(proj_dir, ignore_errors=True)
 (proj_dir / "scenes").mkdir(parents=True)
 (proj_dir / "project.godot").write_text(
-    'config_version=5\\n[application]\\nconfig/name="APK Pipeline Fixture"\\n'
-    'run/main_scene="res://scenes/main.tscn"\\n', encoding="utf-8")
+    'config_version=5\n[application]\nconfig/name="APK Pipeline Fixture"\n'
+    'run/main_scene="res://scenes/main.tscn"\n', encoding="utf-8")
 (proj_dir / "scenes" / "main.tscn").write_text(
-    '[gd_scene format=3]\\n[node name="Main" type="Node2D"]\\n', encoding="utf-8")
+    '[gd_scene format=3]\n[node name="Main" type="Node2D"]\n', encoding="utf-8")
 (proj_dir / "export_presets.cfg").write_text(
-    '[preset.0]\\nname="Android"\\nplatform="Android"\\nrunnable=true\\n'
-    'export_filter="all_resources"\\nexport_path="export/android/fixture.apk"\\n'
-    '[preset.0.options]\\ngradle_build/use_gradle_build=false\\n'
-    'arch/arm64-v8a=true\\narch/armeabi-v7a=true\\n', encoding="utf-8")
+    '[preset.0]\nname="Android"\nplatform="Android"\nrunnable=true\n'
+    'export_filter="all_resources"\nexport_path="export/android/fixture.apk"\n'
+    '[preset.0.options]\ngradle_build/use_gradle_build=false\n'
+    'arch/arm64-v8a=true\narch/armeabi-v7a=true\n', encoding="utf-8")
 proj = proj_dir
 
 with toolchain(T1, export="ok"):
