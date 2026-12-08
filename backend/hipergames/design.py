@@ -214,6 +214,54 @@ def validate(d: dict) -> list[str]:
                     e.append(f"entidad '{eid}': el GDScript autoral no puede usar '{banned}' "
                              "(los juegos no ejecutan procesos ni acceden al sistema)")
 
+    # Cada acción declarada debe tener un consumidor real. El controlador del
+    # jugador solo implementa las acciones del modo elegido; el resto necesita
+    # GDScript autoral que lea explícitamente esa acción.
+    built_in_actions = {
+        "side_scroll": {"move_left", "move_right", "jump"},
+        "top_down": {"move_left", "move_right", "move_up", "move_down"},
+        "auto_run": {"jump"},
+    }.get(player.get("movement"), set())
+    gd_sources = [str(x.get("gdscript") or "") for x in entities
+                  if x.get("logic") == "gdscript"]
+    for action in actions:
+        role = action.get("role")
+        name = action.get("name")
+        if role in built_in_actions:
+            continue
+        if role == "fire" and player.get("fire"):
+            continue
+        if role == "fire" and not player.get("fire"):
+            e.append(f"acción '{name}' con role=fire sin player.fire: el botón no dispara nada")
+            continue
+        consumed = any(
+            name and name in source and "Input." in source
+            and ("is_action_pressed" in source or "is_action_just_pressed" in source)
+            for source in gd_sources)
+        if not consumed:
+            e.append(f"acción '{name}' (role={role}) sin controlador: el modo "
+                     f"'{player.get('movement')}' no la implementa; añade GDScript que la lea "
+                     "con Input.is_action_pressed/just_pressed o elimina el botón")
+    if player.get("fire") and "fire" not in roles_seen:
+        e.append("player.fire está configurado pero falta input.actions con role=fire")
+
+    hud_items = set(d.get("hud") or [])
+    win_type = ((d.get("rules") or {}).get("win") or {}).get("type")
+    lose_type = (d.get("rules") or {}).get("lose")
+    if "hp" in hud_items and not int(player.get("hp") or 0):
+        e.append("hud.hp no tiene dato real: define player.hp > 0 o elimina el indicador")
+    if "lives" in hud_items and lose_type == "hp_zero":
+        e.append("hud.lives no cambia con lose=hp_zero; usa hud.hp o cambia la condición de derrota")
+    if "wave" in hud_items and win_type != "survive_waves":
+        e.append("hud.wave no tiene oleadas reales: requiere rules.win.type=survive_waves")
+    if "distance" in hud_items and player.get("movement") != "auto_run":
+        e.append("hud.distance solo se calcula para movimiento auto_run")
+    if "score" in hud_items and not (
+            any(x.get("role") == "collectible" for x in entities)
+            or any("add_score" in source for source in gd_sources)):
+        e.append("hud.score no tiene una fuente de puntuación: añade coleccionables "
+                 "o GDScript que llame a add_score(), o elimina el indicador")
+
     level = d.get("level") or {}
     if level.get("layout") not in LAYOUTS:
         e.append(f"level.layout inválido ({level.get('layout')!r}); usa {LAYOUTS} "
@@ -268,12 +316,22 @@ def validate(d: dict) -> list[str]:
         e.append(f"capacidades no disponibles en el catálogo real: {bad}")
 
     audio = (d.get("audio") or {}).get("sfx") or {}
+    if ("audio" in set(d.get("capabilities") or [])) != bool(audio):
+        e.append("capability audio y audio.sfx deben declararse juntos: sin recetas no se genera sonido")
     for sname, sspec in audio.items():
         if not _sfx_spec_ok(sspec):
             e.append(f"audio.sfx['{sname}'] inválido: usa una receta {SFX_RECIPES} "
                      "o {'freqs':[...], 'dur': s}")
+    for ent in entities:
+        sfx_name = ent.get("sfx")
+        if sfx_name and (sfx_name not in audio or "audio" not in set(d.get("capabilities") or [])):
+            e.append(f"entidad '{ent.get('id')}': sfx='{sfx_name}' no tiene AudioStream real; "
+                     "añádelo a audio.sfx y selecciona capability audio, o elimina sfx")
 
-    for layer in (d.get("parallax") or []):
+    parallax_layers = d.get("parallax") or []
+    if bool(parallax_layers) != ("parallax_2d" in set(d.get("capabilities") or [])):
+        e.append("parallax_2d y parallax deben declararse juntos; de lo contrario no se construyen capas")
+    for layer in parallax_layers:
         if (layer or {}).get("shape") not in ("sky", "hills"):
             e.append(f"parallax: shape solo sky|hills ({(layer or {}).get('shape')!r})")
 
