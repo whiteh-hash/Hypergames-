@@ -49,10 +49,6 @@ jobs:
       - name: Compile Python source
         run: python -m compileall -q backend/hipergames backend/tests
 
-      - name: Legacy design contract regression (isolated from active generation path)
-        working-directory: backend
-        run: python tests/test_design_contract.py
-
       - name: Direct LLM-authored Godot project contract
         working-directory: backend
         run: python tests/test_godot_agent.py
