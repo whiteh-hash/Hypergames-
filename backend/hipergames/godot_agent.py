@@ -253,3 +253,20 @@ def build_project(prompt: str, options: dict, project_dir: Path, log=print,
         json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
     log(f"El LLM escribió {len(files)} archivos reales. Escenas: {sum(p.endswith('.tscn') for p in files)}; scripts: {sum(p.endswith('.gd') for p in files)}; shaders: {sum(p.endswith('.gdshader') for p in files)}; SVG: {sum(p.endswith('.svg') for p in files)}.")
     return record
+
+
+def repair_project(prompt: str, options: dict, project_dir: Path, brief: dict, failures: list[str], log=print) -> dict:
+    """Devuelve errores reales de Godot al mismo agente y reescribe el proyecto existente."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="hypergames-agent-repair-") as tmp:
+        previous = Path(tmp) / "previous"
+        shutil.copytree(project_dir, previous, ignore=shutil.ignore_patterns(".godot", ".git"))
+        shutil.rmtree(project_dir, ignore_errors=True)
+        repair_prompt = (
+            prompt + "\\n\\nREPARACIÓN OBLIGATORIA: Godot real ejecutó/importó el proyecto y detectó estos fallos:\\n- "
+            + "\\n- ".join(str(x)[:500] for x in failures[:12])
+            + "\\nCorrige los archivos responsables sin sustituir el juego por otro concepto. "
+              "Conserva la identidad y las mecánicas solicitadas; entrega el manifiesto completo actualizado."
+        )
+        return build_project(repair_prompt, options, project_dir, log,
+                             previous_project=previous, previous_brief=brief)
