@@ -97,7 +97,7 @@ DESIGN_ARENA = {
               "win": {"type": "survive_waves", "params": {"count": 3, "base": 2, "grow": 1,
                                                           "interval": 0.6,
                                                           "enemy_id": "perseguidor"}}},
-    "hud": ["hp", "score", "wave"],
+    "hud": ["hp", "wave"],
     "audio": {"sfx": {"shoot": "shoot", "hurt": "hurt", "pickup": "pickup", "win": "win",
                       "lose": "lose"}},
     "parallax": [],
@@ -206,7 +206,7 @@ DESIGN_PUZZLE = {
               "player_spawn": [640.0, 640.0],
               "finish": [640.0, 120.0]},
     "rules": {"lives": 3, "win": {"type": "reach_finish"}, "lose": "lives_zero"},
-    "hud": ["score"],
+    "hud": [],
     "audio": {"sfx": {"switch": "switch", "door": "door", "win": "win", "lose": "lose"}},
     "parallax": [],
     "playtest": {"steps": [
