@@ -15,8 +15,8 @@ import time
 import traceback
 from pathlib import Path
 
-from . import builder, config, exporter, godot_agent, models, verify
-from .llm import LlmPlanError
+from . import artifacts, config, exporter, godot_agent, models, verify
+from .errors import LlmPlanError
 
 LOCK = threading.Lock()
 
