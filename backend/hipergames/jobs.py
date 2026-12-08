@@ -276,6 +276,9 @@ class JobManager:
     def _stage_build(self, job: Job, project_dir: Path) -> None:
         """El LLM escribe el árbol Godot; no se llama al builder heredado."""
         previous = (config.PROJECTS_DIR / job.parent_id) if job.parent_id else None
+        if job.parent_id and (not previous or not previous.is_dir()):
+            raise LlmPlanError("AGENT_PARENT_MISSING",
+                               "No se encontró el proyecto padre; el refinamiento se detiene para no crear un juego distinto.")
         if previous and previous.is_dir():
             result = godot_agent.build_project(job.prompt, job.options, project_dir, job.log, previous_project=previous, previous_brief=job.brief)
         else:
