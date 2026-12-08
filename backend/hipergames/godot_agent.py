@@ -140,8 +140,9 @@ def _safe_files(files: Any) -> dict[str, str]:
     if not main_match:
         raise LlmPlanError("AGENT_NO_MAIN", "project.godot debe declarar run/main_scene.")
     main_scene = main_match.group(1)
-    if main_scene not in clean:
-        raise LlmPlanError("AGENT_NO_MAIN", f"La escena principal {main_scene} no está incluida.")
+    main_rel = main_scene.removeprefix("res://")
+    if main_rel not in clean:
+        raise LlmPlanError("AGENT_NO_MAIN", f"La escena principal {main_scene} no está incluida en el manifiesto.")
     if not any(p.endswith(".gd") for p in clean):
         raise LlmPlanError("AGENT_NO_SCRIPT", "El proyecto no contiene scripts GDScript.")
     if "tests/playtest.gd" not in clean:
