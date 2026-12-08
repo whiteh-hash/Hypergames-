@@ -1,4 +1,4 @@
-"""Validación con Godot REAL (no fake_godot): los 3 arquetipos.
+"""Validación del motor Godot REAL con diseños fixture de un LLM MOCK.
 
 Uso (en el sandbox x86_64 o en Termux con el motor instalado):
 
@@ -6,7 +6,7 @@ Uso (en el sandbox x86_64 o en Termux con el motor instalado):
 
 En Termux el motor suele estar en ~/.hipergames/bin/godot o lo resuelve `hg godot`.
 
-Para cada género genera el proyecto (modo determinista) y ejecuta la cadena
+Para cada fixture, un servidor LLM simulado entrega un DesignDoc fijo; el script ejecuta la cadena
 completa del motor real: --import, smoke (--quit-after 60) y playtest
 (res://tests/playtest.gd con input simulado + invariantes). Reporta status,
 exit codes y errores REALES del motor. Salida honesta: cualquier SCRIPT ERROR
@@ -52,25 +52,26 @@ from hipergames import builder, config, design, planner, verify  # noqa: E402
 
 config.ensure_dirs()
 
-GENRES = {
+FIXTURES = {
     "plataformas": "un juego de plataformas nocturno en un templo con murcielagos y estrellas",
     "arena": "arena de combate con oleadas y luces neon en la nebulosa",
     "runner": "runner por el desierto al atardecer",
     "puzle_sin_arquetipo": "cripta con un puzle de interruptores: activa dos palancas para abrir la puerta de piedra y escapa por la salida",
 }
 
-print("motor real:", GODOT)
+print("Motor Godot REAL:", GODOT)
+print("Proveedor LLM: MOCK local — esta prueba NO valida creatividad ni generación con API real.")
 print("=" * 78)
 
 failed = []
-for genre, prompt in GENRES.items():
-    print(f"\n### GÉNERO {genre}: {prompt}")
+for fixture, prompt in FIXTURES.items():
+    print(f"\n### FIXTURE LLM SIMULADO {fixture}: {prompt}")
     doc, generator = planner.plan(prompt, {}, seed=42 + len(genre))
     errors = design.validate(doc)
     assert not errors, errors
-    print(f"  planner: generator={generator} schema={doc['schema_version']} "
+    print(f"  planner: fuente=mock_llm_fixture schema={doc['schema_version']} "
           f"experiencia={doc['experience'][:48]!r}")
-    proj = config.PROJECTS_DIR / f"real_{genre}"
+    proj = config.PROJECTS_DIR / f"fixture_{fixture}"
     shutil.rmtree(proj, ignore_errors=True)
     builder.build_project(doc, proj)
 
@@ -91,11 +92,11 @@ for genre, prompt in GENRES.items():
         for w in rep["warnings"][:5]:
             print("        -", w[:200])
     if rep["status"] not in ("ok", "ok_with_warnings"):
-        failed.append((genre, rep))
+        failed.append((fixture, rep))
 
 print("\n" + "=" * 78)
 if failed:
-    print("FALLOS CON GODOT REAL:", [g for g, _ in failed])
+    print("FALLOS DE MOTOR con diseños fixture:", [g for g, _ in failed])
     sys.exit(1)
-print("TODOS los géneros pasan con el motor REAL (import+smoke+playtest)")
+print("TODOS los diseños fixture pasan con Godot REAL (import+smoke+playtest); LLM real NO probado.")
 shutil.rmtree(DATA, ignore_errors=True)
