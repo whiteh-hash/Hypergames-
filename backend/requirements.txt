@@ -1,23 +1,12 @@
-# HiperGames Backend 0.3.0 — referencia de dependencias.
+# Dependencias del backend hyperGames (paquete histórico importado).
 #
-# IMPORTANTE (Termux/Android): NO hacer `pip install -r requirements.txt` a mano.
-# El orden importa: pydantic-core debe instalarse ANTES como wheel precompilado
-# del índice comunitario para Android, porque compilarlo con Rust/maturin falla
-# ("Failed to build 'pydantic-core'" / target aarch64-unknown-linux-android).
-#
-# Instalación automática (la única vía soportada en el teléfono):
-#   bash install_termux.sh
-#
-# Lo que ejecuta el instalador, en este orden:
-#   1) pkg install python python-pillow
-#   2) pip install "pydantic-core==2.50.0" --extra-index-url https://eutalix.github.io/android-pydantic-core/
-#   3) pip install "pydantic==2.14.0"
-#   4) pip install fastapi "uvicorn>=0.29" "websockets>=12.0" "requests>=2.31"
-#   5) hooks de autostart + atajo 'hg' + arranque del servicio
-
+# En Termux/Android, instalar mediante install_termux.sh: pydantic-core
+# requiere un wheel compatible con Android antes de instalar pydantic.
+# En Linux/CI se pueden instalar directamente con pip.
 fastapi>=0.110
 uvicorn>=0.29
 websockets>=12.0
-pydantic==2.14.0        # en Android lo resuelve install_termux.sh (con core 2.50.0)
-pillow>=10.0            # en Termux se resuelve con: pkg install python-pillow
+pydantic==2.14.0
+pillow>=10.0
 requests>=2.31
+httpx>=0.27
