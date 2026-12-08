@@ -79,7 +79,9 @@ for genre, prompt in GENRES.items():
     print(f"      stage={rep.get('stage')} import_rc={rep.get('import_exit_code')} "
           f"smoke_rc={rep.get('smoke_exit_code')}")
     pt = rep.get("playtest") or {}
-    print(f"      playtest={pt.get('status')} rc={pt.get('exit_code')} :: {pt.get('detail','')[:120]}")
+    print(f"      playtest={pt.get('status')} rc={pt.get('exit_code')} :: {pt.get('detail','')[:500]}")
+    if pt.get("output"):
+        print("      salida del driver:", pt["output"][-1800:])
     if rep.get("errors"):
         print(f"      ERRORES ({len(rep['errors'])}):")
         for e in rep["errors"][:8]:
