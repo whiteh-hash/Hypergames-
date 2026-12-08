@@ -2,11 +2,42 @@
 
 > **Estado del paquete en este repositorio:** este backend fue importado desde el archivo histórico `HiperGames_backend_0.6.1.tgz`. La etiqueta `0.6.1` identifica el paquete de origen; **no es una versión oficial aceptada de hyperGames** ni certifica por sí sola que cumpla la arquitectura objetivo. Las afirmaciones de esta documentación y de los informes históricos deben tratarse como declaraciones del paquete original hasta que cada prueba sea reproducida y los criterios de aceptación del proyecto sean satisfechos. No se deben crear releases oficiales basadas únicamente en este número.
 
-Backend FastAPI que convierte una IDEA en un videojuego original: la IA autora
-el diseño (DesignDoc v3) → el builder lo compila con componentes genéricos →
-Godot lo verifica (import + smoke + playtest del plan de la IA) → ZIP →
-**APK instalable**. Corre en Termux (Android) y en escritorio. La app Android
-HiperGames se conecta a `http://127.0.0.1:8765`.
+Backend FastAPI para hyperGames. **Ruta activa de generación:** el agente LLM
+configurado autoriza directamente el árbol de archivos del proyecto Godot
+(`project.godot`, escenas, GDScript, shaders, materiales, SVG, UI, controles,
+pruebas y recursos). El backend valida el manifiesto, escribe los archivos y
+ejecuta Godot real para importar, lanzar y ejecutar el playtest aportado por
+el agente. La ruta activa NO llama al planner DesignDoc v3 ni al builder
+heredado de juegos/arquetipos. El builder permanece únicamente para empaquetar
+el proyecto ZIP y otras utilidades heredadas.
+
+La clave se configura mediante `/api/v1/providers/active` y se almacena local
+con permisos restrictivos. Corre en Termux y escritorio; la app se conecta a
+`http://127.0.0.1:8765`.
+
+## Ruta activa: agente LLM autor de proyectos Godot
+
+- `godot_agent.py` define el system prompt técnico y el contrato de manifiesto.
+- El LLM debe entregar archivos completos, no una selección de IDs de capacidades.
+- El backend comprueba rutas seguras, límites, escena principal, GDScript y
+  `tests/playtest.gd`; manifiestos incompletos se devuelven una vez al mismo LLM
+  para reparación. No existe fallback a juegos predefinidos.
+- El agente inspecciona los archivos del proyecto padre al refinar, y puede
+  reparar una generación fallida usando los errores literales de Godot.
+- `jobs.py` usa esta ruta directamente. `builder.build_project()` no se invoca
+  en la generación activa; `builder.zip_project()` sigue siendo el empaquetador.
+- El endpoint `/api/v1/capabilities` ya no presenta un catálogo cerrado que
+  limite al modelo. Expone familias de recursos informativas, no un allowlist.
+- Groq se incorpora como proveedor OpenAI-compatible. Su lista de modelos debe
+  consultarse en vivo y el modelo elegido debe verificarse con una llamada real.
+
+**Alcance de las pruebas:** `test_godot_agent.py` valida el contrato, el escritor,
+la protección de rutas y el registro de Groq usando fixtures. La integración
+`real_godot_check.py` usa un manifiesto fijo para probar el motor Godot oficial
+real. Ninguna de esas pruebas demuestra creatividad de un proveedor LLM externo.
+La aceptación creativa requiere configurar una API Key privada, generar dos
+juegos diferentes con prompts independientes y conservar los manifiestos,
+archivos, logs y resultados de Godot de esas ejecuciones.
 
 ## Auditoría de honestidad funcional (estado actual del código)
 
