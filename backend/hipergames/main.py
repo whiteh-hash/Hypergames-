@@ -55,7 +55,7 @@ from . import __version__, config, exporter, github, providers, security
 from .jobs import manager
 from .errors import LlmPlanError
 from .models import GenerateRequest, RefineRequest
-from .planner import is_trivial_prompt
+from .prompt_policy import is_trivial_prompt
 from .providers import ProviderSetRequest, ProviderVerifyRequest
 
 from contextlib import asynccontextmanager
