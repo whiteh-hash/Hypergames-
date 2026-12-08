@@ -31,15 +31,15 @@ CAPACITIES: dict[str, dict] = {
     },
     "camera_effects": {
         "categoria": "2d", "estado": "core",
-        "titulo": "Cámara y efectos visuales",
+        "titulo": "Cámara 2D",
         "godot": ["Camera2D"],
-        "detalle": "Seguimiento, límites, suavizado y sacudida según el género.",
+        "detalle": "Seguimiento del jugador, límites del nivel y suavizado de posición."
     },
     "ui_menus": {
         "categoria": "sistemas", "estado": "core",
-        "titulo": "Interfaces y HUD",
-        "godot": ["CanvasLayer", "Control", "Label", "TouchScreenButton"],
-        "detalle": "HUD del género y controles táctiles para jugar en el teléfono.",
+        "titulo": "HUD y controles táctiles",
+        "godot": ["CanvasLayer", "Label", "TouchScreenButton"],
+        "detalle": "Indicadores de partida y botones táctiles para las acciones declaradas por el diseño. No incluye menús de navegación."
     },
 
     # ---- 2D: aplicables si la IA las selecciona
@@ -50,10 +50,10 @@ CAPACITIES: dict[str, dict] = {
         "detalle": "Ambiente oscuro con luz radial del jugador y efecto de Shockwave.",
     },
     "particles_2d": {
-        "categoria": "2d", "estado": "aplicable",
+        "categoria": "2d", "estado": "planned",
         "titulo": "Partículas 2D",
         "godot": ["CPUParticles2D"],
-        "detalle": "Polvo de salto, fogonazo de disparo o estela según el género.",
+        "detalle": "No disponible: el constructor actual solo crea un emisor inactivo y no implementa sus eventos de emisión."
     },
     "shaders_2d": {
         "categoria": "2d", "estado": "aplicable",
@@ -80,10 +80,10 @@ CAPACITIES: dict[str, dict] = {
         "detalle": "Capas de fondo con profundidad que se mueven con la cámara.",
     },
     "animation_2d": {
-        "categoria": "2d", "estado": "aplicable",
+        "categoria": "2d", "estado": "planned",
         "titulo": "Animaciones",
         "godot": ["AnimationPlayer", "Animation", "AnimationLibrary"],
-        "detalle": "Animación cíclica declarada en la escena (giro de moneda, etc.).",
+        "detalle": "No disponible: el constructor todavía no crea ni conecta AnimationPlayer o bibliotecas de animación."
     },
 
     # ---- enemigos IA de comportamiento (biblioteca verificada por género)
