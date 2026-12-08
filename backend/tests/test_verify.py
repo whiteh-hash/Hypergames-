@@ -93,12 +93,12 @@ _sh.rmtree(project_dir, ignore_errors=True)
 (project_dir / "scenes").mkdir(parents=True)
 (project_dir / "tests").mkdir(parents=True)
 (project_dir / "project.godot").write_text(
-    'config_version=5\\n[application]\\nconfig/name="Verify Fixture"\\n'
-    'run/main_scene="res://scenes/main.tscn"\\n', encoding="utf-8")
+    'config_version=5\n[application]\nconfig/name="Verify Fixture"\n'
+    'run/main_scene="res://scenes/main.tscn"\n', encoding="utf-8")
 (project_dir / "scenes" / "main.tscn").write_text(
-    '[gd_scene format=3]\\n[node name="Main" type="Node2D"]\\n', encoding="utf-8")
+    '[gd_scene format=3]\n[node name="Main" type="Node2D"]\n', encoding="utf-8")
 (project_dir / "tests" / "playtest.gd").write_text(
-    'extends SceneTree\\nfunc _initialize():\\n    quit()\\n', encoding="utf-8")
+    'extends SceneTree\nfunc _initialize():\n    quit()\n', encoding="utf-8")
 check("proyecto Godot mínimo para verificación construido",
       (project_dir / "project.godot").is_file() and (project_dir / "scenes" / "main.tscn").is_file())
 
