@@ -182,6 +182,12 @@ def main():
         r = requests.get(BASE + "/api/v1/providers/custom/models", headers=H, timeout=15)
         d = r.json()
         check("modelos en vivo del proveedor", d.get("live") is True and "mock-large" in d.get("models", []))
+        r = requests.post(BASE + "/api/v1/providers/verify", headers=H,
+                          json={"provider": "custom", "model": "catalog-only"}, timeout=15)
+        d = r.json()
+        check("GET /models no basta: el modelo debe responder a chat/completions",
+              d.get("ok") is False and d.get("code") == "NOT_FOUND",
+              json.dumps(d, ensure_ascii=False))
 
         # ---- verificación con clave inválida NO borra la configuración
         r = requests.post(BASE + "/api/v1/providers/verify", headers=H,
@@ -305,11 +311,15 @@ def main():
               json.dumps(gd, ensure_ascii=False)[:200])
         r = requests.get(BASE + "/api/v1/capabilities", headers=H, timeout=5)
         caps_cat = r.json()
-        check("catálogo de capacidades: núcleo + aplicables + planificadas",
-              r.status_code == 200 and len(caps_cat.get("core", [])) >= 4
-              and len(caps_cat.get("aplicable", [])) >= 5
-              and len(caps_cat.get("planned", [])) >= 10,
-              str({k: len(v) for k, v in caps_cat.items()}))
+        cap_ids = {state: {x["id"] for x in caps_cat.get(state, [])}
+                    for state in ("core", "aplicable", "planned")}
+        unavailable = {"particles_2d", "animation_2d", "save_data"}
+        check("catálogo honesto: capacidades incompletas rechazadas y no seleccionables",
+              r.status_code == 200 and len(cap_ids["core"]) == 4
+              and len(cap_ids["aplicable"]) == 4
+              and unavailable <= cap_ids["planned"]
+              and not (unavailable & cap_ids["aplicable"]),
+              str({k: sorted(v) for k, v in cap_ids.items()}))
 
         # -- anti-template: ninguna idea genera un juego sin IA (arena)
         r = requests.post(BASE + "/api/v1/generate", headers=H, json={
