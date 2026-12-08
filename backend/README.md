@@ -29,6 +29,9 @@ repositorio.
 
 - `godot_agent.py`: system prompt, contrato de manifiesto, escritura segura,
   inspección del proyecto padre y reparación con errores del motor.
+- `godot_probe.py`: consulta Godot ClassDB en tiempo real para pasar al LLM el
+  inventario real de clases del motor instalado; si Godot falta, informa que
+  no pudo inspeccionarlo en vez de inventar una lista.
 - `providers.py`: catálogo de proveedores, conexión OpenAI-compatible,
   validación de API Key, consulta dinámica de modelos y almacenamiento privado.
 - `jobs.py`: ciclo de vida, journal, refinamientos y pipeline.
