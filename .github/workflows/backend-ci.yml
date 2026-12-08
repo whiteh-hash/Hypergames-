@@ -75,6 +75,11 @@ jobs:
         working-directory: backend
         run: python tests/test_apk.py
 
+      - name: Aggregate current regression runner
+        working-directory: backend
+        timeout-minutes: 10
+        run: python tests/run_tests.py
+
       # tests/run_tests.py exercises the retired DesignDoc/template generation route.
       # It is intentionally not used as acceptance evidence for the new direct-authoring path.
 
