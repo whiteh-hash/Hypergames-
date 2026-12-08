@@ -8,12 +8,20 @@ configurado autoriza directamente el árbol de archivos del proyecto Godot
 pruebas y recursos). El backend valida el manifiesto, escribe los archivos y
 ejecuta Godot real para importar, lanzar y ejecutar el playtest aportado por
 el agente. La ruta activa NO llama al planner DesignDoc v3 ni al builder
-heredado de juegos/arquetipos. El builder permanece únicamente para empaquetar
-el proyecto ZIP y otras utilidades heredadas.
+heredado de juegos/arquetipos. El builder heredado y sus plantillas de proyecto fueron eliminados. El empaquetado ZIP vive en `artifacts.py` y no crea contenido de juego.
 
 La clave se configura mediante `/api/v1/providers/active` y se almacena local
 con permisos restrictivos. Corre en Termux y escritorio; la app se conecta a
 `http://127.0.0.1:8765`.
+
+## Retirada física de la ruta heredada
+
+Se eliminaron del código activo y del repositorio los módulos `builder.py`,
+`planner.py`, `llm.py`, `design.py`, `capacidades.py`, `audio_gen.py` y
+las plantillas de proyecto asociadas. El filtro de prompts triviales vive en
+`prompt_policy.py`; los errores compartidos en `errors.py`; el empaquetado
+sin generación en `artifacts.py`. Los antiguos contratos DesignDoc ya no son
+una ruta alternativa ni un fallback.
 
 ## Ruta activa: agente LLM autor de proyectos Godot
 
