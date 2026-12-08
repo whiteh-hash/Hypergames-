@@ -27,7 +27,7 @@ DESIGN_TEMPLE = {
                 "esquivando murciélagos que patrullan. Ganas al recolectarlo todo."),
     "difficulty": "normal",
     "visual": {"palette_name": "night", "style_notes": "nocturno, dorados sobre azul"},
-    "capabilities": ["audio", "save_data", "particles_2d"],
+    "capabilities": ["audio", "save_data"],
     "input": {"actions": [
         {"name": "ir_izquierda", "role": "move_left", "keys": ["KEY_A", "KEY_LEFT"],
          "touch": {"pos": [60.0, 620.0]}},
@@ -71,7 +71,7 @@ DESIGN_ARENA = {
                 "más cercano."),
     "difficulty": "normal",
     "visual": {"palette_name": "neon", "style_notes": "neón magenta sobre violeta"},
-    "capabilities": ["lights_2d", "particles_2d", "audio", "save_data"],
+    "capabilities": ["lights_2d", "audio", "save_data"],
     "input": {"actions": [
         {"name": "izquierda", "role": "move_left", "keys": ["KEY_A"], "touch": {"pos": [60.0, 600.0]}},
         {"name": "derecha", "role": "move_right", "keys": ["KEY_D"], "touch": {"pos": [200.0, 600.0]}},
@@ -117,7 +117,7 @@ DESIGN_RUNNER = {
                 "recoge monedas y llega a la bandera de meta."),
     "difficulty": "normal",
     "visual": {"palette_name": "day", "style_notes": "arenas cálidas, cielo claro"},
-    "capabilities": ["parallax_2d", "particles_2d", "audio", "save_data"],
+    "capabilities": ["parallax_2d", "audio", "save_data"],
     "input": {"actions": [
         {"name": "saltar", "role": "jump", "keys": ["KEY_SPACE"], "touch": {"pos": [1140.0, 620.0]}},
     ]},
