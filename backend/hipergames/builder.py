@@ -770,7 +770,6 @@ def _game_controller_script(design: dict, layout: dict) -> str:
     waves_total = max(1, int(wp.get("count") or 3))
     finish_x = _n(layout["finish"][0]) if layout.get("finish") else "0"
     hud = set(design.get("hud") or [])
-    save_enabled = "save_data" in (design.get("capabilities") or [])
     parts: list[str] = []
     a = parts.append
     a("extends Node2D")
@@ -784,15 +783,12 @@ def _game_controller_script(design: dict, layout: dict) -> str:
     a(f"const FINISH_X := {finish_x}")
     a(f'const LOSE_TYPE := "{lose}"')
     a(f"const LIVES_MAX := {lives}")
-    a(f"const SAVE_ENABLED := {'true' if save_enabled else 'false'}")
-    a(f'const SAVE_KEY := "{_safe_id(design["title"])[:32]}"')
     a("var score := 0")
     a("var lives := LIVES_MAX")
     a("var wave := 0")
     a("var enemies_alive := 0")
     a("var waves_left := WAVES_TOTAL")
     a("var game_over := false")
-    a("var _best := 0.0")
     label_for = {"score": "ScoreLabel", "lives": "LivesLabel", "hp": "HPLabel",
                  "distance": "DistLabel", "wave": "WaveLabel"}
     for h in ("score", "lives", "hp", "distance", "wave"):
@@ -806,8 +802,6 @@ def _game_controller_script(design: dict, layout: dict) -> str:
     a('\tadd_to_group("sfx")')
     a("\twin_label.visible = false")
     a("\tlose_label.visible = false")
-    a("\tif SAVE_ENABLED:")
-    a("\t\t_load_best()")
     a("\t_update_hud()")
     a("")
     a("func _process(_delta: float) -> void:")
@@ -885,7 +879,6 @@ def _game_controller_script(design: dict, layout: dict) -> str:
     a("\tgame_over = true")
     a("\twin_label.visible = true")
     a('\tget_tree().call_group("sfx", "play", "win")')
-    a("\t_save_best()")
     a("")
     a("func lose() -> void:")
     a("\tif game_over:")
@@ -893,7 +886,6 @@ def _game_controller_script(design: dict, layout: dict) -> str:
     a("\tgame_over = true")
     a("\tlose_label.visible = true")
     a('\tget_tree().call_group("sfx", "play", "lose")')
-    a("\t_save_best()")
     a("")
     a("func _update_hud() -> void:")
     if "score" in hud:
@@ -906,20 +898,6 @@ def _game_controller_script(design: dict, layout: dict) -> str:
         a('\tvar hs := get_tree().get_nodes_in_group("player")')
         a("\tif hs.size() > 0 and \"hp\" in hs[0]:")
         a('\t\thp_label.text = "Vida: %d" % int(hs[0].hp)')
-    a("")
-    a("func _load_best() -> void:")
-    a("\tvar f := ConfigFile.new()")
-    a("\tif f.load(\"user://hipergames_record.cfg\") == OK:")
-    a("\t\t_best = float(f.get_value(\"design\", SAVE_KEY, 0.0))")
-    a("")
-    a("func _save_best() -> void:")
-    a("\tif not SAVE_ENABLED or score <= _best:")
-    a("\t\treturn")
-    a("\t_best = float(score)")
-    a("\tvar f := ConfigFile.new()")
-    a("\tf.set_value(\"design\", SAVE_KEY, _best)")
-    a('\tf.save("user://hipergames_record.cfg")')
-    a("")
     return "\n".join(parts) + "\n"
 
 
@@ -1559,8 +1537,6 @@ def build_project(design: dict, project_dir: Path, log=print) -> dict:
     caps_applied = ["physics_2d", "camera_effects", "ui_menus"]
     if any(e["role"] == "enemy" for e in design["entities"]):
         caps_applied.append("enemies_ai")
-    if "save_data" in caps_req:
-        caps_applied.append("save_data")   # el controlador guarda récord (ConfigFile)
     log(f"Compilando '{design['title']}' (experiencia: {design.get('experience') or 'libre'}; "
         f"layout={layout['kind']}, {len(design['entities'])} entidades definidas por el autor)")
     log(f"Capacidades Godot aplicadas: {', '.join(caps_applied)}")
