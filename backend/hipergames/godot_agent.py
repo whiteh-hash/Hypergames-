@@ -12,7 +12,7 @@ import shutil
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from . import providers
+from . import godot_probe, providers
 from .errors import LlmPlanError
 
 GODOT_VERSION = "4.7"
@@ -25,6 +25,8 @@ diseño, arte técnico, gameplay y programación que entrega PROYECTOS GODOT REA
 Tu salida se escribe en disco y se ejecuta con el motor Godot 4.7 real. No estás
 escribiendo una idea, un mockup, una plantilla ni una descripción: estás creando
 un videojuego completo y coherente.
+
+INSPECCIÓN DEL MOTOR: usa engine_inventory.classes, leído en tiempo real de Godot ClassDB, como inventario autoritativo de clases disponibles. Comprueba si el nodo o recurso existe antes de usarlo. Si no existe como clase, implementa la funcionalidad con nodos y GDScript reales; no finjas que el componente existe.
 
 CAPACIDADES DEL MOTOR: puedes crear cualquier recurso que Godot 4.7 soporte y
 que pueda expresarse como archivos de proyecto: GDScript, escenas .tscn, shaders
@@ -205,6 +207,7 @@ def build_project(prompt: str, options: dict, project_dir: Path, log=print,
         "previous_project_summary": previous_brief or {},
         "existing_project_files": existing,
         "godot_target": GODOT_VERSION,
+        "engine_inventory": godot_probe.probe_engine(),
         "task": "create_new_game" if not existing else "modify_existing_game",
     }
     if existing:
@@ -220,6 +223,11 @@ def build_project(prompt: str, options: dict, project_dir: Path, log=print,
          json.dumps(context, ensure_ascii=False)},
     ]
     log(f"Agente Godot: proveedor {cfg.get('provider_id')} / modelo {cfg.get('model')}.")
+    inventory = context["engine_inventory"]
+    if inventory.get("available"):
+        log(f"ClassDB real: Godot {inventory.get('version')} — {inventory.get('class_count')} clases inspeccionadas.")
+    else:
+        log("ClassDB no disponible en este entorno; se usará API Godot 4.7 y la validación del motor determinará compatibilidad.")
     log("El LLM está autorando directamente escenas, scripts, recursos, shaders y pruebas; no se invoca el builder de arquetipos.")
     raw = _call(messages)
     try:
