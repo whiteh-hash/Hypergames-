@@ -14,8 +14,8 @@ PROBE = r'''extends SceneTree
 func _initialize() -> void:
     var info := Engine.get_version_info()
     var classes: Array[String] = []
-    for class_name in ClassDB.get_class_list():
-        classes.append(String(class_name))
+    for class_id in ClassDB.get_class_list():
+        classes.append(String(class_id))
     var payload := {"version": info.get("string", ""), "classes": classes}
     print("HYPERGAMES_ENGINE_INVENTORY_BEGIN")
     print(JSON.stringify(payload))
