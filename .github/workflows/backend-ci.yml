@@ -49,9 +49,13 @@ jobs:
       - name: Compile Python source
         run: python -m compileall -q backend/hipergames backend/tests
 
-      - name: Design contract regression (disconnected controls/HUD/audio)
+      - name: Legacy design contract regression (isolated from active generation path)
         working-directory: backend
         run: python tests/test_design_contract.py
+
+      - name: Direct LLM-authored Godot project contract
+        working-directory: backend
+        run: python tests/test_godot_agent.py
 
       # Automated suites use local fixtures/mocks; they do not prove real-LLM creativity
       # or playability on the Redmi A5.
@@ -71,12 +75,10 @@ jobs:
         working-directory: backend
         run: python tests/test_apk.py
 
-      - name: Full backend integration suite
-        working-directory: backend
-        timeout-minutes: 10
-        run: python tests/run_tests.py
+      # tests/run_tests.py exercises the retired DesignDoc/template generation route.
+      # It is intentionally not used as acceptance evidence for the new direct-authoring path.
 
-  godot-engine-with-mock-designs:
+  godot-engine-with-mock-agent-manifest:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[godot-real]')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -104,9 +106,9 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           godot --version
 
-      # This script uses fixed mock-LLM fixtures to exercise the real Godot binary.
-      # It is a real-engine test, NOT proof of real-LLM creativity.
-      - name: Real Godot engine validation (mock LLM fixtures; not creative validation)
+      # Fixed fixture checks only the writer contract; Godot itself is the official real binary.
+      # This is NOT proof of external-LLM creativity.
+      - name: Real Godot engine validation (fixture manifest; not creative validation)
         working-directory: backend
         env:
           HIPERGAMES_GODOT_BIN: /home/runner/.local/bin/godot
