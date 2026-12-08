@@ -26,7 +26,7 @@ FIXTURE = {
         "scenes/main.tscn": '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/main.gd" id="1"]\n[node name="Main" type="Node2D"]\nscript = ExtResource("1")\n',
         "scripts/main.gd": 'extends Node2D\nfunc _ready():\n    print("AGENT_FIXTURE_READY")\n',
         "tests/playtest.gd": 'extends SceneTree\nfunc _initialize():\n    var packed = load("res://scenes/main.tscn")\n    assert(packed != null)\n    var scene = packed.instantiate()\n    assert(scene != null)\n    print("AGENT_PLAYTEST_OK")\n    scene.free()\n    quit()\n',
-        "export_presets.cfg": '[preset.0]\nname="Android"\nplatform="Android"\nrunnable=true\nexport_filter="all_resources"\nexport_path="export/android/agent.apk"\n[preset.0.options]\ngradle_build/use_gradle_build=false\narch/arm64-v8a=true\n',
+        "export_presets.cfg": '[preset.0]\nname="Android"\nplatform="Android"\nrunnable=true\ndedicated_server=false\ncustom_features=""\nexport_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\nexport_path="export/android/agent.apk"\nencryption_include_filters=""\nencryption_exclude_filters=""\nencrypt_pck=false\nencrypt_directory=false\n[preset.0.options]\ngradle_build/use_gradle_build=false\ngradle_build/export_format=0\narch/armeabi-v7a=true\narch/arm64-v8a=true\narch/x86=false\narch/x86_64=false\nversion/code=1\nversion/name="1.0"\npackage/unique_name="org.hypergames.agent"\npackage/name="hyperGames"\npackage/signed=true\npackage/app_category=2\nscreen/immersive_mode=true\nxr_features/xr_mode=0\n',
         "README.md": "# Agent Test\n\nControles: A/D.\n"
     }
 }
