@@ -25,7 +25,8 @@ FIXTURE = {
         "scenes/main.tscn": '[gd_scene load_steps=2 format=3]\n[ext_resource type="Script" path="res://scripts/main.gd" id="1"]\n[node name="Main" type="Node2D"]\nscript = ExtResource("1")\n[node name="World" type="Node2D" parent="."]\n',
         "scripts/main.gd": 'extends Node2D\nfunc _ready() -> void:\n    print("AGENT_ENGINE_SCENE_READY")\n',
         "tests/playtest.gd": 'extends SceneTree\nfunc _initialize() -> void:\n    var packed = load("res://scenes/main.tscn")\n    assert(packed != null)\n    var scene = packed.instantiate()\n    assert(scene.get_node_or_null("World") != null)\n    print("AGENT_PLAYTEST_OK")\n    scene.free()\n    quit()\n',
-        "export_presets.cfg": '[preset.0]\nname="Android"\nplatform="Android"\nrunnable=true\nexport_filter="all_resources"\nexport_path="export/android/agent.apk"\n[preset.0.options]\ngradle_build/use_gradle_build=false\narch/arm64-v8a=true\n',\n        "README.md": "# Agent Engine Integration\n\nEngine integration fixture.\n"
+        "export_presets.cfg": '[preset.0]\nname="Android"\nplatform="Android"\nrunnable=true\nexport_filter="all_resources"\nexport_path="export/android/agent.apk"\n[preset.0.options]\ngradle_build/use_gradle_build=false\narch/arm64-v8a=true\n',
+        "README.md": "# Agent Engine Integration\n\nEngine integration fixture.\n"
     }
 }
 
