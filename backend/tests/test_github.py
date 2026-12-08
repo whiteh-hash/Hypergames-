@@ -35,10 +35,8 @@ TOKEN_BAD = "prueba-" + "token-" + "0000BAD" + "ffffffffff"
 os.environ["HIPERGAMES_GH_API"] = GH_BASE
 os.environ["HIPERGAMES_DATA_DIR"] = tempfile.mkdtemp(prefix="hg_gh_")
 
-from hipergames import builder, design, github  # noqa: E402
+from hipergames import github  # noqa: E402
 
-sys.path.insert(0, str(TESTS_DIR))
-from mock_llm import DESIGN_ARENA as MOCK_ARENA  # noqa: E402  (fixture de pruebas)
 
 passed, failed = [], []
 
@@ -49,11 +47,27 @@ def check(name, cond, extra=""):
 
 
 def build_arena(title: str) -> str:
-    doc = design.normalize(MOCK_ARENA, f"arena de {title}", {}, "llm", 424242)
-    doc["title"] = title
-    assert not design.validate(doc), design.validate(doc)
+    """Árbol de archivos fijo para probar publicación GitHub, no generación."""
     proj = Path(tempfile.mkdtemp(prefix="ghproj_")) / "proj"
-    builder.build_project(doc, proj)
+    files = {
+        "project.godot": 'config_version=5\\n[application]\\nconfig/name="Fixture"\\n',
+        "scenes/main.tscn": '[gd_scene format=3]\\n[node name="Main" type="Node2D"]\\n',
+        "scripts/player.gd": "extends CharacterBody2D\\n" + "# player fixture\\n" * 120,
+        "scripts/game.gd": "extends Node2D\\n" + "# game fixture\\n" * 120,
+        "scripts/inventory.gd": "extends Node\\n" + "# inventory fixture\\n" * 100,
+        "scripts/quest.gd": "extends Node\\n" + "# quest fixture\\n" * 100,
+        "tests/playtest.gd": "extends SceneTree\\nfunc _initialize():\\n    quit()\\n",
+        "export_presets.cfg": '[preset.0]\\nname="Android"\\nplatform="Android"\\ninclude_filter=""\\nexclude_filter=""\\n[preset.0.options]\\narch/arm64-v8a=true\\n',
+        "assets/player.svg": '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#36a"/></svg>',
+        "shaders/water.gdshader": "shader_type canvas_item;\\nvoid fragment(){ COLOR=vec4(0.0,0.3,0.8,1.0); }\\n",
+        "resources/items.tres": '[gd_resource type="Resource" format=3]\\n[resource]\\n',
+        "data/levels.json": json.dumps({"title": title, "levels": [{"id": i} for i in range(10)]}),
+        "README.md": f"# {title}\\n\\nFixture de publicación de archivos.\\n",
+    }
+    for relative, content in files.items():
+        target = proj / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(content, encoding="utf-8")
     return str(proj)
 
 
