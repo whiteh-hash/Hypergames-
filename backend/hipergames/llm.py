@@ -46,7 +46,7 @@ nunca reutilices un juego completo — el diseño es tuyo):
    - side_scroll: gravedad + salto (acciones role move_left, move_right, jump)
    - top_down: 8 direcciones (move_left, move_right, move_up, move_down)
    - auto_run: avanza solo + saltar (jump)
-   Parámetros: speed, jump_velocity, gravity, max_jumps, hp (0 = sin vida), fire {cooldown, bullet_speed}.
+   Parámetros: speed, jump_velocity, gravity, max_jumps, hp (0 = sin vida), fire {cooldown, bullet_speed}.\n   La acción role=fire requiere player.fire. Roles interact/custom y acciones no\n   manejadas por el movimiento elegido SOLO son válidas si una entidad con\n   GDScript las lee mediante Input.is_action_pressed/just_pressed con su nombre.
 
 2) ROLES de entidad (cada entidad: id, role, count o positions literales, art, params, sfx):
    - collectible: da puntos al tocarlo (params: value). Win collect_all los usa.
@@ -75,11 +75,11 @@ nunca reutilices un juego completo — el diseño es tuyo):
    triangle, diamond, ghost, heart, key, chest, door, switch, spike, rock, tree,
    wall, floor, sky, hills, finish, bullet, health, invisible.
 
-6) AUDIO (audio.sfx): mapa nombre->receta técnica (jump, collect, hurt, shoot,
+6) AUDIO: si seleccionas capability audio, entrega audio.sfx no vacío. Cada entidad\n   con sfx debe tener ese nombre dentro de audio.sfx; si no, el sonido no existe.\n   (audio.sfx): mapa nombre->receta técnica (jump, collect, hurt, shoot,
    explode, pickup, coin, hit, win, lose, door, switch) o parámetros propios
    {"freqs": [440, 880], "dur": 0.2, "vol": 0.5, "square": true}.
 
-7) HUD (hud): lista con score, lives, hp, distance, wave. Parallax (parallax):
+7) HUD (hud): score requiere coleccionables o GDScript que llame add_score; hp requiere\n   player.hp>0; lives requiere lose=lives_zero; wave requiere survive_waves; distance\n   requiere auto_run. Parallax (parallax): entrega capas y capability parallax_2d juntas.
    capas [{shape: sky|hills, motion_scale: [x,y]}].
 
 8) PLAN DE PRUEBA (playtest.steps — OBLIGATORIO, es tu garantía de que funciona):
@@ -168,7 +168,7 @@ REGLAS:
    (movimiento, mecánica principal y condición de victoria).
 5. Las claves de acción son constantes KEY_* de Godot (KEY_LEFT, KEY_A, KEY_SPACE) o
    acciones ui_* existentes. touch.pos coloca el botón táctil (pantalla 1280x720).
-6. Responde solo el JSON, sin texto alrededor."""
+6. No declares botones, indicadores, sonidos ni capas que no tengan un consumidor/recurso real.\n7. Responde solo el JSON, sin texto alrededor."""
 
 
 def _extract_json(text: str) -> dict | None:
