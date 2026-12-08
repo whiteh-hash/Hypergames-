@@ -9,16 +9,14 @@ from __future__ import annotations
 
 import asyncio
 import json
-import random
 import shutil
 import threading
 import time
 import traceback
 from pathlib import Path
 
-from . import builder, config, exporter, models, planner, verify
+from . import builder, config, exporter, godot_agent, models, verify
 from .llm import LlmPlanError
-from .providers import get_llm_config
 
 LOCK = threading.Lock()
 
@@ -166,48 +164,19 @@ class JobManager:
     async def run_job(self, job: Job, skip_planning: bool = False) -> None:
         """Pipeline completo en tareas de hilo; el WS/HTTP puede leer mientras corre."""
         try:
-            # 1) Planificación
+            # 1) Autoría directa del proyecto por el LLM. No pasa por DesignDoc cerrado ni por builder de arquetipos.
             if skip_planning and job.brief:
-                job.log("Refinamiento: brief v%d reutilizado (solo parche de parámetros)"
-                        % job.brief["meta"]["version"])
+                job.log("Continuación/reintento: el agente inspeccionará el proyecto existente y aplicará el pedido.")
             else:
                 job.set_step("planning", 5)
-                seed = int(job.options.get("seed") or random.randint(1, 10**9))
-                try:
-                    job.brief, generator = await asyncio.to_thread(
-                        planner.plan, job.prompt, job.options, seed)
-                except LlmPlanError as exc:
-                    # Honestidad 0.3.2 + directiva anti-templates: sin IA o con IA
-                    # caída NO se genera NINGÚN juego (ya no hay modo básico de
-                    # plantilla). El error explica exactamente por qué.
-                    job.status = "error"
-                    job.step = "planning"
-                    job.error = (f"El diseño no se pudo completar ({exc.code}): {exc.message} "
-                                 "No se ha generado nada: hyperGames no fabrica juegos de "
-                                 "plantilla ni disfraza prototipos de creaciones de la IA.")
-                    job.log(f"ERROR: diseño no completado ({exc.code}). Nada generado, "
-                            "ningún juego de plantilla como rescate.")
-                    job.save_journal()
-                    print(f"[job {job.id}] LlmPlanError: {exc.code}")
-                    return
-                cfg = get_llm_config() or {}
-                caps = job.brief.get("capabilities") or []
-                job.log(f"DesignDoc v3 AUTORADO por la IA "
-                        f"({cfg.get('provider_id', '?')}/{cfg.get('model', '?')}): "
-                        f"\"{job.brief['title']}\" — experiencia: "
-                        f"{job.brief.get('experience') or 'libre'}; entidades: "
-                        f"{', '.join(e['id'] for e in job.brief.get('entities') or [])}; "
-                        f"victoria: {job.brief.get('rules', {}).get('win', {}).get('type')}; "
-                        f"capacidades: {', '.join(caps) if caps else 'núcleo'}; "
-                        f"semilla {job.brief['meta']['seed']}"
-                        + (f"; {job.brief['meta']['repair_attempts']} reparación(es)"
-                           if job.brief["meta"].get("repair_attempts") else ""))
-                if job.brief.get("summary"):
-                    job.log(f"Diseño: {job.brief['summary']}")
+                job.brief = {"title": "Proyecto en diseño", "summary": "Autoría directa del agente LLM sobre archivos Godot.", "meta": {"generator": "llm-godot-agent", "version": 1, "prompt": job.prompt}}
                 job.save_journal()
+            from .providers import get_llm_config
+            cfg = get_llm_config() or {}
+            job.log(f"Agente Godot conectado a {cfg.get('provider_id', '?')}/{cfg.get('model', '?')}.")
+            job.log("La ruta de generación no utiliza planner DesignDoc ni builder de plantillas.")
 
-            # 2) Compilación del DesignDoc (CPU-bound, en hilo): componentes genéricos,
-    #    no arquetipos. Nada de juegos prefabricados.
+            # 2) El agente escribe archivos reales del proyecto; Godot los importará después.
             project_dir = config.PROJECTS_DIR / job.id
             job.set_step("generating_assets", 20)
             await asyncio.to_thread(self._stage_build, job, project_dir)
@@ -233,46 +202,25 @@ class JobManager:
                 job.log("FALLO DE VERIFICACIÓN: Godot ejecutó el proyecto y detectó errores "
                         "de importación o de ejecución. El ZIP se entrega para revisión, "
                         "pero el proyecto NO está verificado por el motor.")
-                # 0.6.1 — BUCLE DE REPARACIÓN TRAS PLAYTEST REAL (directiva:
-                # "generar -> verificar con Godot -> ARREGLAR el proyecto, nunca
-                # cambiar de plantilla"). Si el juego EJECUTA limpio pero el
-                # playtest rechazó expectativas/invariantes, el fallo literal
-                # vuelve a la IA para que corrija SU plan y/o parámetros del
-                # MISMO diseño. UNA sola vez; si sigue fallando, queda fallado.
-                pt = report.get("playtest") or {}
+                # Los fallos reales de importación, ejecución o playtest vuelven al LLM.
                 meta = (job.brief or {}).get("meta") or {}
-                engine_clean = not (report.get("errors") or [])
-                if (pt.get("status") == "failed" and engine_clean
-                        and not meta.get("playtest_repaired")
-                        and str(meta.get("generator", "")).startswith("llm")):
-                    failures = ["playtest: " + (pt.get("detail") or "")] + [
-                        f"PLAYTEST FAIL: {e}" for e in (pt.get("errors") or [])[:4]]
-                    job.log("REPARACIÓN TRAS PLAYTEST: el fallo real de Godot vuelve a la "
-                            "IA para corregir SU plan de pruebas (mismo juego; nada de "
-                            "plantillas ni prototipos de reserva)...")
+                if int(meta.get("repair_attempts", 0)) < 1:
+                    failures = ([f"Godot {report.get('stage')}: {report.get('detail') or 'fallo'}"]
+                                + [str(e) for e in (report.get("errors") or [])[:10]])
+                    job.log("REPARACIÓN AUTÓNOMA: se envían los errores reales de Godot al LLM; se conserva el proyecto y su identidad.")
                     try:
-                        repaired = await asyncio.to_thread(
-                            planner.repair_after_playtest, job.brief, failures)
+                        repaired = await asyncio.to_thread(godot_agent.repair_project, job.prompt, job.options, project_dir, job.brief, failures, job.log)
+                        repaired.setdefault("meta", {})["repair_attempts"] = 1
                         job.brief = repaired
-                        job.log(f"DesignDoc v{repaired['meta']['version']} reparado por la "
-                                "IA: mismo juego con plan corregido; recompilando y "
-                                "re-verificando con Godot...")
-                        shutil.rmtree(project_dir, ignore_errors=True)
-                        await asyncio.to_thread(self._stage_build, job, project_dir)
-                        job.set_step("testing", 80)
-                        report = await asyncio.to_thread(
-                            verify.verify_project, str(project_dir), job.log)
+                        job.set_step("testing", 82)
+                        report = await asyncio.to_thread(verify.verify_project, str(project_dir), job.log)
                         job.verification = report
-                        job.log(f"Verificación (2º intento): {report['status']}"
-                                + (f" — {report.get('detail')}" if report.get("detail") else ""))
+                        job.log(f"Verificación tras reparación: {report['status']}" + (f" — {report.get('detail')}" if report.get("detail") else ""))
                         if report["status"] == "failed":
-                            for err_line in (report.get("errors") or [])[:5]:
-                                job.log(f"  fallo detectado por Godot: {err_line}")
+                            for err_line in (report.get("errors") or [])[:8]:
+                                job.log(f"  fallo persistente de Godot: {err_line}")
                     except LlmPlanError as exc:
-                        job.log(f"La reparación tras playtest no fue posible ({exc.code}): "
-                                f"{exc.message} El fallo original queda registrado sin "
-                                "disfrazar.")
-
+                        job.log(f"El LLM no pudo reparar el proyecto ({exc.code}): {exc.message}. El fallo original permanece.")
             # 5) Artefacto
             zip_path = await asyncio.to_thread(builder.zip_project, project_dir,
                                                   config.ARTIFACTS_DIR, job.id)
@@ -326,20 +274,24 @@ class JobManager:
             print(f"[job {job.id}] ERROR: {exc}")
 
     def _stage_build(self, job: Job, project_dir: Path) -> None:
-        """Etapa de assets + ensamblaje en un solo hilo (comparten layout)."""
-        project_dir.mkdir(parents=True, exist_ok=True)
-        builder.build_project(job.brief, project_dir, job.log)
-        job.set_step("building", 45)
+        """El LLM escribe el árbol Godot; no se llama al builder heredado."""
+        previous = (config.PROJECTS_DIR / job.parent_id) if job.parent_id else None
+        if previous and previous.is_dir():
+            result = godot_agent.build_project(job.prompt, job.options, project_dir, job.log, previous_project=previous, previous_brief=job.brief)
+        else:
+            shutil.rmtree(project_dir, ignore_errors=True)
+            result = godot_agent.build_project(job.prompt, job.options, project_dir, job.log)
+        job.brief = result
+        job.set_step("building", 48)
 
     # ------------------------------------------------ refinamiento
 
     def refine(self, job: Job, prompt: str) -> Job:
         if not job.brief:
             raise ValueError("Este job no tiene brief todavía; espera a que termine.")
-        new_brief, method = planner.refine_patch(job.brief, prompt)
         child = self.create(prompt=prompt, options=job.options, parent_id=job.id,
-                            brief=new_brief)
-        child.log(f"Refinamiento vía '{method}': \"{prompt}\" -> spec v{new_brief['meta']['version']}")
+                            brief=job.brief)
+        child.log(f"Refinamiento solicitado al agente Godot: \"{prompt}\". Se inspeccionarán los archivos del proyecto padre.")
         return child
 
     # ------------------------------------------------ reintento
