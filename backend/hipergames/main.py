@@ -53,7 +53,7 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, config, exporter, github, providers, security
 from .jobs import manager
-from .llm import LlmPlanError
+from .errors import LlmPlanError
 from .models import GenerateRequest, RefineRequest
 from .planner import is_trivial_prompt
 from .providers import ProviderSetRequest, ProviderVerifyRequest
