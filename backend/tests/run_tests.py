@@ -244,11 +244,25 @@ def main():
               and cb.get("schema_version") == 3,
               f"gen={cb['meta']['generator']} count={cb_enemigos.get('count')}")
 
-        # ---- política honesta: IA configurada que FALLA -> job en error, sin juego genérico
+        # ---- una configuración nueva no sustituye al proveedor activo si falla la prueba real
+        r = requests.put(BASE + "/api/v1/providers/active", headers=H, json={
+            "provider": "custom", "api_key": "sk-MOCKCAIDO0001", "base_url": DEAD,
+            "model": "mock-large", "verify_now": True}, timeout=10)
+        failed_setup = r.json()
+        active_before = requests.get(BASE + "/api/v1/providers/active", headers=H, timeout=5).json()
+        check("API Key/modelo no verificados: no se persisten ni activan",
+              r.status_code == 502 and failed_setup.get("detail", {}).get("persisted") is False
+              and active_before.get("base_url") == MOCK
+              and active_before.get("api_key_masked") == (KEY1[:4] + "••••••••" + KEY1[-4:]),
+              json.dumps(failed_setup, ensure_ascii=False)[:300])
+
+        # Guardado explícito sin prueba: se etiqueta como NO verificado
         r = requests.put(BASE + "/api/v1/providers/active", headers=H, json={
             "provider": "custom", "api_key": "sk-MOCKCAIDO0001", "base_url": DEAD,
             "model": "mock-large", "verify_now": False}, timeout=10)
-        check("proveedor caído aceptado sin verificar", r.json().get("ok") is True)
+        check("guardado sin prueba se etiqueta saved_unverified",
+              r.json().get("ok") is True and r.json().get("status") == "saved_unverified"
+              and r.json().get("connection_verified") is False)
         r = requests.post(BASE + "/api/v1/generate", headers=H, json={
             "prompt": "un plataformas con caballeros y dragones"}, timeout=10)
         jid2 = r.json().get("job_id")
@@ -462,7 +476,9 @@ def main():
             "provider": "custom", "api_key": "sk-MOCKSECOND9999", "base_url": MOCK,
             "model": "mock-small", "verify_now": False}, timeout=10)
         d = r.json()
-        check("cambio de proveedor/modelo sin reinicio", d.get("ok") and d.get("model") == "mock-small")
+        check("cambio de proveedor/modelo sin reinicio queda explícitamente sin verificar",
+              d.get("ok") and d.get("status") == "saved_unverified"
+              and d.get("connection_verified") is False and d.get("model") == "mock-small")
         h = requests.get(BASE + "/api/v1/health", timeout=5).json()
         check("health refleja el cambio (mock-small)", h["model"] == "mock-small")
 
@@ -475,7 +491,10 @@ def main():
         r = requests.put(BASE + "/api/v1/providers/active", headers=H, json={
             "provider": "custom", "api_key": "sk-MOCKSECOND9999", "base_url": MOCK,
             "model": "mock-small", "verify_now": True}, timeout=20)
-        check("reconfiguración inmediata", r.json().get("ok") is True)
+        check("reconfiguración inmediata: clave y modelo probados contra chat real",
+              r.json().get("ok") is True and r.json().get("status") == "verified"
+              and r.json().get("connection_verified") is True
+              and r.json().get("verification", {}).get("code") == "OK")
 
         # ---- la clave no aparece en el log del backend
         logtxt = open(os.path.join(data_dir, "backend.log")).read()
