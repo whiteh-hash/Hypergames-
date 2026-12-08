@@ -229,6 +229,15 @@ def build_project(prompt: str, options: dict, project_dir: Path, log=print,
     if previous_project:
         shutil.copytree(previous_project, project_dir, dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns(".godot", ".git"))
+        # El manifiesto es completo: elimina archivos heredados que el agente
+        # decidió retirar, para que el proyecto no conserve componentes muertos.
+        keep = set(files) | {"hypergames_manifest.json"}
+        for old_path in sorted(project_dir.rglob("*"), reverse=True):
+            if old_path.is_file() and ".godot" not in old_path.parts and ".git" not in old_path.parts:
+                if old_path.relative_to(project_dir).as_posix() not in keep:
+                    old_path.unlink()
+            elif old_path.is_dir() and not any(old_path.iterdir()):
+                old_path.rmdir()
     else:
         project_dir.mkdir(parents=True, exist_ok=True)
     for rel, content in files.items():
