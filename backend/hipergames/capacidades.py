@@ -47,7 +47,7 @@ CAPACITIES: dict[str, dict] = {
         "categoria": "2d", "estado": "aplicable",
         "titulo": "Iluminación 2D y sombras",
         "godot": ["PointLight2D", "CanvasModulate", "GradientTexture2D"],
-        "detalle": "Ambiente oscuro con luz radial del jugador y efecto de Shockwave.",
+        "detalle": "Oscurecimiento global y luz radial fija alrededor del jugador."
     },
     "particles_2d": {
         "categoria": "2d", "estado": "planned",
@@ -68,10 +68,10 @@ CAPACITIES: dict[str, dict] = {
         "detalle": "SFX generados proceduralmente (salto, disparo, impacto, moneda...).",
     },
     "save_data": {
-        "categoria": "sistemas", "estado": "aplicable",
+        "categoria": "sistemas", "estado": "planned",
         "titulo": "Guardado y carga de partida",
         "godot": ["ConfigFile"],
-        "detalle": "Guarda el récord (score/oleada/distancia) en user:// y lo carga al inicio.",
+        "detalle": "No disponible como sistema general: el código heredado solo guardaba un mejor score en casos limitados; todavía no persiste progreso, inventario ni estado de partida."
     },
     "parallax_2d": {
         "categoria": "2d", "estado": "aplicable",
