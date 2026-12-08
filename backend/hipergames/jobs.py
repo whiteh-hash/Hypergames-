@@ -222,7 +222,7 @@ class JobManager:
                     except LlmPlanError as exc:
                         job.log(f"El LLM no pudo reparar el proyecto ({exc.code}): {exc.message}. El fallo original permanece.")
             # 5) Artefacto
-            zip_path = await asyncio.to_thread(builder.zip_project, project_dir,
+            zip_path = await asyncio.to_thread(artifacts.zip_project, project_dir,
                                                   config.ARTIFACTS_DIR, job.id)
             job.artifact = str(zip_path)
 
