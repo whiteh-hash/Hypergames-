@@ -126,6 +126,9 @@ def toolchain(root: Path | None, export: str | None = None, no_godot: bool = Fal
         config.KEYSTORE_DIR = Path(_TMP) / "keystore"
         if no_godot:
             config.GODOT_BIN = None
+            config.JAVA_HOME = None
+            config.SDK_DIR = Path(_TMP) / "sin_sdk"
+            config.TEMPLATES_DIR = Path(_TMP) / "sin_plantillas"
             verify.find_godot = lambda: None
             exporter.termux_prefix = lambda: Path(_TMP) / "sin_prefix"
             exporter.shutil.which = lambda *a, **k: None
