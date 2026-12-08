@@ -76,6 +76,15 @@ PROVIDER_CATALOG: list[dict[str, Any]] = [
         "openai_compatible": True,
     },
     {
+        "id": "groq",
+        "name": "GroqCloud",
+        "base_url": "https://api.groq.com/openai/v1",
+        "default_model": "openai/gpt-oss-20b",
+        "models": ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"],
+        "api_help": "API Key en console.groq.com/keys. Los modelos disponibles se consultan dinámicamente desde /models; comprueba el acceso y los límites de tu cuenta.",
+        "openai_compatible": True,
+    },
+    {
         "id": "custom",
         "name": "Otros proveedores / servidor propio",
         "base_url": None,
@@ -109,7 +118,7 @@ class ProviderVerifyRequest(pydantic.BaseModel):
 
 # ---------------------------------------------------------------- utilidades de secreto
 
-_SECRET_RE = re.compile(r"(sk-[A-Za-z0-9_-]{6,}|Bearer\s+[A-Za-z0-9._-]{6,}|key-[A-Za-z0-9_-]{6,})")
+_SECRET_RE = re.compile(r"(sk-[A-Za-z0-9_-]{6,}|gsk_[A-Za-z0-9_-]{12,}|Bearer\s+[A-Za-z0-9._-]{6,}|key-[A-Za-z0-9_-]{6,})")
 
 
 def redact(text: str) -> str:
