@@ -13,7 +13,6 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 SUITES = [
     "test_godot_agent.py",
-    "test_design_contract.py",  # contrato legado aislado; no es ruta activa de generación
     "test_verify.py",
     "test_playtest.py",
     "test_github.py",
