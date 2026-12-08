@@ -149,10 +149,11 @@ def playtest_project(project_dir: str, godot: str, log=print) -> dict:
         + _extract(out + "\n" + err, ERROR_RE, seen)
     warnings = _extract(out + "\n" + err, WARNING_RE, seen)
     if code != 0:
+        diagnostic = (out + "\\n" + err).strip()
+        diagnostic = diagnostic[-1800:] if diagnostic else "sin salida del motor"
         return {"status": "failed", "exit_code": code, "errors": errors,
-                "warnings": warnings,
-                "detail": f"El playtest terminó con código {code}: invariantes "
-                          "del género incumplidas o fallo de ejecución"}
+                "warnings": warnings, "output": diagnostic,
+                "detail": f"El playtest terminó con código {code}: {diagnostic}"}
     if errors:
         return {"status": "failed", "exit_code": code, "errors": errors,
                 "warnings": warnings,
