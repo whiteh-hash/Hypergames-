@@ -232,6 +232,24 @@ DESIGN_REFINED["entities"][1]["count"] = 6
 DESIGN_REFINED["meta"] = {"version": 2}
 
 
+# Manifiesto de archivos para probar la nueva ruta del agente directo.
+# Es un fixture de contrato, NO una generación creativa ni un LLM real.
+AGENT_PROJECT = {
+    "title": "Fixture de agente",
+    "summary": "Proyecto Godot mínimo con escena, script y playtest.",
+    "genre": "fixture de integración",
+    "features": ["escena principal", "script GDScript", "playtest"],
+    "controls": {"mover": "A/D"},
+    "files": {
+        "project.godot": 'config_version=5\\n[application]\\nconfig/name="Agent Fixture"\\nrun/main_scene="res://scenes/main.tscn"\\n',
+        "scenes/main.tscn": '[gd_scene load_steps=2 format=3]\\n[ext_resource type="Script" path="res://scripts/main.gd" id="1"]\\n[node name="Main" type="Node2D"]\\nscript = ExtResource("1")\\n',
+        "scripts/main.gd": 'extends Node2D\\nfunc _ready() -> void:\\n    print("AGENT_FIXTURE_READY")\\n',
+        "tests/playtest.gd": 'extends SceneTree\\nfunc _initialize() -> void:\\n    var packed = load("res://scenes/main.tscn")\\n    assert(packed != null)\\n    var scene = packed.instantiate()\\n    assert(scene != null)\\n    print("AGENT_PLAYTEST_OK")\\n    scene.free()\\n    quit()\\n',
+        "README.md": "# Agent Fixture\\n\\nControles: A/D.\\n"
+    }
+}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):  # silencio en consola
         pass
@@ -265,8 +283,11 @@ class Handler(BaseHTTPRequestHandler):
         model = req.get("model", "?")
         if model == "catalog-only":
             return self._send(404, {"error": {"message": "model not enabled for chat"}})
-        user = next((m["content"] for m in req.get("messages", []) if m.get("role") == "user"), "")
-        doc = self._route(user)
+        messages = req.get("messages", [])
+        user = next((m["content"] for m in messages if m.get("role") == "user"), "")
+        direct_agent = any(m.get("role") == "system" and "Godot Project Engineer" in m.get("content", "")
+                           for m in messages)
+        doc = AGENT_PROJECT if direct_agent else self._route(user)
         return self._send(200, {
             "id": "chatcmpl-mock", "model": model,
             "choices": [{"index": 0, "message": {"role": "assistant",
