@@ -344,16 +344,26 @@ def _fetch_models(base_url: str, api_key: str, timeout: int) -> tuple[list[str] 
 
 
 def _minimal_chat(base_url: str, api_key: str, model: str, timeout: int) -> tuple[bool, int, str]:
-    """Chat mínimo (max_tokens=1) como segunda vía de verificación."""
+    """Ejecuta una petición real al modelo y valida la estructura de respuesta."""
     payload = {"model": model,
-               "messages": [{"role": "user", "content": "ping"}],
-               "max_tokens": 1, "temperature": 0}
+               "messages": [{"role": "user", "content": "Responde únicamente: OK"}],
+               "max_tokens": 8, "temperature": 0}
     resp = requests.post(f"{base_url}/chat/completions", json=payload,
                          headers=_headers(api_key), timeout=timeout)
     if resp.status_code == 200:
-        return True, 200, ""
+        try:
+            data = resp.json()
+            choices = data.get("choices") if isinstance(data, dict) else None
+            message = choices[0].get("message") if isinstance(choices, list) and choices else None
+            if isinstance(message, dict) and "content" in message:
+                return True, 200, ""
+            return False, 200, "El proveedor respondió HTTP 200, pero no devolvió choices[0].message.content."
+        except (ValueError, TypeError, IndexError, AttributeError):
+            return False, 200, "El proveedor respondió HTTP 200 con JSON incompatible."
     try:
-        detail = (resp.json().get("error") or {}).get("message") or ""
+        body = resp.json()
+        error = body.get("error") if isinstance(body, dict) else None
+        detail = (error.get("message") if isinstance(error, dict) else None) or ""
     except Exception:  # noqa: BLE001
         detail = resp.text[:200]
     return False, resp.status_code, redact(detail)
@@ -361,7 +371,12 @@ def _minimal_chat(base_url: str, api_key: str, model: str, timeout: int) -> tupl
 
 def verify(entry: dict[str, Any], api_key: str | None = None, base_url: str | None = None,
            model: str | None = None, timeout: int = 15) -> dict[str, Any]:
-    """Verifica credenciales contra el proveedor. NUNCA modifica/borra la config guardada."""
+    """Verifica la clave Y el modelo con una llamada real a /chat/completions.
+
+    Un GET /models exitoso solo demuestra que el endpoint de catálogo respondió;
+    no demuestra que el modelo elegido pueda generar. Por eso nunca basta para
+    marcar la conexión como válida.
+    """
     e = dict(entry)
     e["api_key"] = api_key or e.get("api_key")
     e["base_url"] = (base_url or e.get("base_url") or "").rstrip("/") or None
@@ -375,26 +390,39 @@ def verify(entry: dict[str, Any], api_key: str | None = None, base_url: str | No
         result.update(code="NO_BASE_URL",
                       message="Falta la base_url del proveedor (obligatoria en modo custom).")
         return result
+    if not e.get("model"):
+        result.update(code="NO_MODEL", message="No hay un modelo seleccionado.")
+        return result
+
     started = time.time()
     try:
-        ids, status = _fetch_models(e["base_url"], e["api_key"], timeout)
+        # El catálogo es informativo. La prueba decisiva es generar una respuesta
+        # con el modelo seleccionado y validar el formato OpenAI-compatible.
+        try:
+            ids, _catalog_status = _fetch_models(e["base_url"], e["api_key"], timeout)
+            if ids is not None:
+                result["models"] = ids[:200]
+        except (requests.RequestException, ValueError):
+            pass  # algunos proveedores no implementan GET /models
+
+        ok, status, detail = _minimal_chat(
+            e["base_url"], e["api_key"], e["model"], timeout)
         result["http_status"] = status
-        if ids is not None:
-            result["ok"] = True
-            result["models"] = ids[:200]
-            if e["model"] not in ids and ids:
-                result["model_warning"] = (f"El modelo '{e['model']}' no aparece en la lista del "
-                                           f"proveedor; puede funcionar igual, pero revisa el nombre.")
+        if ok:
+            result.update(ok=True, code="OK",
+                          message="La API Key fue aceptada y el modelo respondió a una petición real.")
+            ids = result.get("models") or []
+            if ids and e["model"] not in ids:
+                result["model_warning"] = (
+                    f"El modelo '{e['model']}' no aparece en GET /models, pero sí respondió "
+                    "a la petición real de chat.")
         else:
-            # /models no disponible o denegado: probamos un chat mínimo
-            ok, status, detail = _minimal_chat(e["base_url"], e["api_key"], e["model"], timeout)
-            result["http_status"] = status
-            if ok:
-                result["ok"] = True
-            else:
-                result.update(_normalize_error(status))
-                if result.get("code") == "HTTP_ERROR" and detail:
-                    result["message"] = detail
+            norm = _normalize_error(status)
+            result.update(norm)
+            if detail and status == 200:
+                result.update(code="BAD_RESPONSE", message=detail)
+            elif detail and status not in (401, 403):
+                result["message"] = redact(detail)[:300] or result["message"]
     except requests.Timeout:
         result.update(_normalize_error(None, requests.Timeout("timed out")))
     except requests.ConnectionError as exc:
@@ -402,18 +430,7 @@ def verify(entry: dict[str, Any], api_key: str | None = None, base_url: str | No
     except Exception as exc:  # noqa: BLE001
         result.update(_normalize_error(None, exc))
     result["latency_ms"] = int((time.time() - started) * 1000)
-
-    # Anotamos el resultado de la verificación en el almacén (sin borrar nada).
-    if entry.get("provider_id") and api_key in (None, entry.get("api_key")) and not base_url:
-        store = load_store()
-        saved = (store.get("providers") or {}).get(entry["provider_id"])
-        if saved:
-            saved["verified"] = bool(result["ok"])
-            saved["last_check"] = time.time()
-            saved["last_error"] = None if result["ok"] else result.get("message")
-            save_store(store)
     return result
-
 
 def chat(messages: list[dict[str, str]], temperature: float = 0.4, max_tokens: int = 700,
          cfg: dict[str, Any] | None = None, timeout: int | None = None) -> str:
