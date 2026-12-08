@@ -49,9 +49,8 @@ jobs:
       - name: Compile Python source
         run: python -m compileall -q backend/hipergames backend/tests
 
-      # These three suites were reproduced locally against the supplied 0.6.1 archive.
-      # The full integration runner and APK suite currently have reproducible timeouts;
-      # they are intentionally excluded until diagnosed, not silently marked green.
+      # Automated suites use local fixtures/mocks; they do not prove real-LLM creativity
+      # or playability on the Redmi A5.
       - name: Verification regression (30 cases)
         working-directory: backend
         run: python tests/test_verify.py
@@ -60,9 +59,18 @@ jobs:
         working-directory: backend
         run: python tests/test_playtest.py
 
-      - name: GitHub integration regression (19 cases)
+      - name: GitHub integration regression
         working-directory: backend
         run: python tests/test_github.py
+
+      - name: APK export pipeline regression (simulated toolchain)
+        working-directory: backend
+        run: python tests/test_apk.py
+
+      - name: Full backend integration suite
+        working-directory: backend
+        timeout-minutes: 10
+        run: python tests/run_tests.py
 
   godot-real:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[godot-real]')
