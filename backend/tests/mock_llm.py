@@ -252,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/v1/models":
             if not self._auth_ok():
                 return self._send(401, {"error": {"message": "bad key"}})
-            return self._send(200, {"data": [{"id": "mock-large"}, {"id": "mock-small"}]})
+            return self._send(200, {"data": [{"id": "mock-large"}, {"id": "mock-small"}, {"id": "catalog-only"}]})
         return self._send(404, {"error": {"message": "not found"}})
 
     def do_POST(self):
@@ -263,6 +263,8 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", 0))
         req = json.loads(self.rfile.read(length) or b"{}")
         model = req.get("model", "?")
+        if model == "catalog-only":
+            return self._send(404, {"error": {"message": "model not enabled for chat"}})
         user = next((m["content"] for m in req.get("messages", []) if m.get("role") == "user"), "")
         doc = self._route(user)
         return self._send(200, {
