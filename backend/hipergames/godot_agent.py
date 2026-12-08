@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from . import providers
-from .llm import LlmPlanError
+from .errors import LlmPlanError
 
 GODOT_VERSION = "4.7"
 MAX_FILES = 80
