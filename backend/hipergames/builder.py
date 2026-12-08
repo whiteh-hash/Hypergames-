@@ -819,7 +819,13 @@ def _game_controller_script(design: dict, layout: dict) -> str:
         a("\t\tvar pl := players[0] as Node2D")
         a("\t\tif pl != null:")
         a('\t\t\tdistance_label.text = "Distancia: %d m" % int(pl.global_position.x / 40.0)')
-    if win == "reach_finish":
+    # La llegada por coordenada X solo es válida para movimiento horizontal.
+    # En top_down/explicit la meta se activa por la señal body_entered del nodo
+    # finish; comparar solo X provocaba victoria instantánea al compartir X
+    # entre el spawn y la salida.
+    has_finish_entity = any(e.get("role") == "finish" for e in design["entities"])
+    movement = (design.get("player") or {}).get("movement")
+    if win == "reach_finish" and movement in ("side_scroll", "auto_run") and not has_finish_entity:
         a('\tvar ps := get_tree().get_nodes_in_group("player")')
         a("\tif ps.size() > 0:")
         a("\t\tvar p2 := ps[0] as Node2D")
@@ -1274,7 +1280,14 @@ def _playtest_driver_script(design: dict) -> str:
         a("\tfor i in range(6):")
         a("\t\tawait physics_frame")
     elif probe and probe["mode"] == "auto":
-        a("\t# sonda de control auto_run: el jugador DEBE avanzar solo")
+        a("\t# Aísla la sonda de control de los obstáculos del nivel: aquí se mide")
+        a("\t# el movimiento automático, no la capacidad de esquivar ni sobrevivir.")
+        a('\tfor hazard in get_nodes_in_group("obstacle"):')
+        a("\t\tif hazard is Area2D:")
+        a("\t\t\thazard.monitoring = false")
+        a('\tfor enemy in get_nodes_in_group("enemy"):')
+        a("\t\tif enemy is Area2D:')
+        a("\t\t\tenemy.monitoring = false")
         a("\tvar px0 := player.global_position.x")
         a("\tfor i in range(40):")
         a("\t\tawait physics_frame")
