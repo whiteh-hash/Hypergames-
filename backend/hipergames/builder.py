@@ -1286,7 +1286,7 @@ def _playtest_driver_script(design: dict) -> str:
         a("\t\tif hazard is Area2D:")
         a("\t\t\thazard.monitoring = false")
         a('\tfor enemy in get_nodes_in_group("enemy"):')
-        a("\t\tif enemy is Area2D:')
+        a("\t\tif enemy is Area2D:")
         a("\t\t\tenemy.monitoring = false")
         a("\tvar px0 := player.global_position.x")
         a("\tfor i in range(40):")
