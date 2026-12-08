@@ -1,5 +1,7 @@
 # HiperGames Backend 0.6.1 (fábrica de videojuegos, no de templates)
 
+> **Estado del paquete en este repositorio:** este backend fue importado desde el archivo histórico `HiperGames_backend_0.6.1.tgz`. La etiqueta `0.6.1` identifica el paquete de origen; **no es una versión oficial aceptada de hyperGames** ni certifica por sí sola que cumpla la arquitectura objetivo. Las afirmaciones de esta documentación y de los informes históricos deben tratarse como declaraciones del paquete original hasta que cada prueba sea reproducida y los criterios de aceptación del proyecto sean satisfechos. No se deben crear releases oficiales basadas únicamente en este número.
+
 Backend FastAPI que convierte una IDEA en un videojuego original: la IA autora
 el diseño (DesignDoc v3) → el builder lo compila con componentes genéricos →
 Godot lo verifica (import + smoke + playtest del plan de la IA) → ZIP →
