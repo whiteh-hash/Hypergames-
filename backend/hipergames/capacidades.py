@@ -22,7 +22,7 @@ from __future__ import annotations
 # id: {categoria, titulo, godot (clases reales del motor), estado, detalle}
 
 CAPACITIES: dict[str, dict] = {
-    # ---- 2D: núcleo (aplicadas por todos los arquetipos)
+    # ---- núcleo aplicado a todos los proyectos generados
     "physics_2d": {
         "categoria": "2d", "estado": "core",
         "titulo": "Física y colisiones 2D",
@@ -45,7 +45,7 @@ CAPACITIES: dict[str, dict] = {
     # ---- 2D: aplicables si la IA las selecciona
     "lights_2d": {
         "categoria": "2d", "estado": "aplicable",
-        "titulo": "Iluminación 2D y sombras",
+        "titulo": "Iluminación 2D",
         "godot": ["PointLight2D", "CanvasModulate", "GradientTexture2D"],
         "detalle": "Oscurecimiento global y luz radial fija alrededor del jugador."
     },
