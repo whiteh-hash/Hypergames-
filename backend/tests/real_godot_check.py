@@ -66,7 +66,7 @@ print("=" * 78)
 failed = []
 for fixture, prompt in FIXTURES.items():
     print(f"\n### FIXTURE LLM SIMULADO {fixture}: {prompt}")
-    doc, generator = planner.plan(prompt, {}, seed=42 + len(fixture))
+    doc, _generator = planner.plan(prompt, {}, seed=42 + len(fixture))
     errors = design.validate(doc)
     assert not errors, errors
     print(f"  planner: fuente=mock_llm_fixture schema={doc['schema_version']} "
